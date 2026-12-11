@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Yield Estimator - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% set f = form %}
+<ul class="nav nav-pills mb-3 gap-1"><li class="nav-item"><a class="nav-link active" href="{{ url_for('ft.yield_page') }}">Crops</a></li>
+  <li class="nav-item"><a class="nav-link" href="{{ url_for('ft.milk_estimate_page') }}">Milk (dairy)</a></li></ul>
+<div class="page-head"><h1><i class="bi bi-graph-up text-success"></i> Yield &amp; Revenue Estimator</h1>
+  <p>Enter your land, crop and soil details to estimate the expected production and possible income.</p></div>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-12 col-lg-5"><div class="card-sfa"><div class="card-body-sfa">
+    <form method="post" class="row g-3">
+      <div class="col-12"><label class="form-label" for="crop">Crop</label>
+        <select class="form-select" id="crop" name="crop" required><option value="">Choose…</option>
+          {% for c in crops %}<option value="{{ c }}" {{ 'selected' if f.get('crop') == c }}>{{ c|title }}</option>{% endfor %}</select></div>
+      <div class="col-7"><label class="form-label" for="area">Land area</label><input class="form-control" id="area" name="area" type="number" step="any" min="0.01" required value="{{ f.get('area','') }}"></div>
+      <div class="col-5"><label class="form-label" for="unit">Unit</label><select class="form-select" id="unit" name="unit">
+        {% for u in ('acre','hectare','guntha') %}<option value="{{ u }}" {{ 'selected' if f.get('unit','acre') == u }}>{{ u|title }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label" for="soil">Soil type</label><select class="form-select" id="soil" name="soil"><option value="">Not sure / skip</option>
+        {% for s in soils %}<option {{ 'selected' if f.get('soil') == s }}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label" for="irrigation">Irrigation</label><select class="form-select" id="irrigation" name="irrigation" required>
+        {% for k, v in irrigation.items() %}<option value="{{ k }}" {{ 'selected' if f.get('irrigation','canal') == k }}>{{ v[0] }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label" for="fertiliser">Fertiliser</label><select class="form-select" id="fertiliser" name="fertiliser" required>
+        {% for k, v in fertiliser.items() %}<option value="{{ k }}" {{ 'selected' if f.get('fertiliser','medium') == k }}>{{ v[0] }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label" for="price">Selling price (optional)</label><input class="form-control" id="price" name="price" type="number" step="any" min="0" value="{{ f.get('price','') }}">
+        <div class="form-text">Rs per quintal (100 kg), or Rs per nut for coconut. Leave empty to use the market price.</div></div>
+      <div class="col-12"><details {{ 'open' if result and result.conditions }}><summary class="fw-semibold">Soil &amp; weather readings (optional, improves the estimate)</summary>
+        <div class="row g-2 mt-1">
+        {% for k in features %}<div class="col-6"><label class="form-label small" for="f_{{ k }}">{{ labels[k] }} {{ '(' ~ units[k] ~ ')' if units[k] }}</label>
+          <input class="form-control form-control-sm" id="f_{{ k }}" name="{{ k }}" type="number" step="any" value="{{ f.get(k,'') }}"></div>{% endfor %}
+        </div><div class="form-text">Fill all seven or none. These are the same readings as the Crop Recommendation page.</div></details></div>
+      <div class="col-12"><button class="btn btn-green w-100" type="submit"><i class="bi bi-calculator"></i> Estimate</button></div>
+    </form></div></div></div>
+
+  <div class="col-12 col-lg-7">
+  {% if result %}
+    <div class="card-sfa mb-3"><div class="card-body-sfa">
+      <h2 class="h5 fw-bold">{{ result.crop|title }} on {{ result.hectares }} hectare{{ 's' if result.hectares != 1 }}</h2>
+      <div class="row text-center g-2 my-2">
+        <div class="col-4"><div class="small text-muted">Low</div><div class="fs-5 fw-bold">{{ '{:,}'.format(result.low) }}</div><div class="small text-muted">{{ result.unit }}</div></div>
+        <div class="col-4"><div class="small text-muted">Expected</div><div class="fs-3 fw-bold text-success">{{ '{:,}'.format(result.expected) }}</div><div class="small text-muted">{{ result.unit }}</div></div>
+        <div class="col-4"><div class="small text-muted">Good season</div><div class="fs-5 fw-bold">{{ '{:,}'.format(result.high) }}</div><div class="small text-muted">{{ result.unit }}</div></div>
+      </div>
+      {% if result.revenue %}
+      <hr><h3 class="h6 fw-bold">Possible revenue at Rs {{ '{:,.0f}'.format(result.revenue.price) }} {{ result.revenue.price_unit }}</h3>
+      <div class="row text-center g-2">
+        <div class="col-4"><div class="small text-muted">Low</div><div class="fw-bold">Rs {{ '{:,}'.format(result.revenue.low) }}</div></div>
+        <div class="col-4"><div class="small text-muted">Expected</div><div class="fs-4 fw-bold text-success">Rs {{ '{:,}'.format(result.revenue.expected) }}</div></div>
+        <div class="col-4"><div class="small text-muted">Good season</div><div class="fw-bold">Rs {{ '{:,}'.format(result.revenue.high) }}</div></div>
+      </div>{% if price_note %}<div class="small text-muted mt-2">{{ price_note }}</div>{% endif %}
+      {% else %}<hr><div class="small text-muted">{{ price_note or 'Enter a selling price to see the possible revenue.' }}</div>{% endif %}
+    </div></div>
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h3 class="h6 fw-bold">How this was worked out</h3>
+      <p class="small mb-2">Typical yield for {{ result.crop }}: <strong>{{ '{:,}'.format(result.per_hectare_typical) }} {{ result.unit }} per hectare</strong>, adjusted by <strong>×{{ result.adjustment }}</strong>:</p>
+      <ul class="small mb-2">{% for t, v in result.factors %}<li>{{ t }} (×{{ v }})</li>{% endfor %}</ul>
+      {% if result.conditions %}<table class="table table-sm small mb-2"><thead><tr><th>Reading</th><th>Yours</th><th>Ideal range</th><th></th></tr></thead><tbody>
+        {% for c in result.conditions %}<tr><td>{{ c.label }}</td><td>{{ c.value }}</td><td>{{ c.ideal_min }} - {{ c.ideal_max }} {{ c.unit }}</td>
+          <td><span class="badge {{ 'text-bg-success' if c.status == 'ideal' else 'text-bg-warning' }}">{{ c.status }}</span></td></tr>{% endfor %}</tbody></table>{% endif %}
+    </div></div>
+  {% endif %}
+    <div class="alert alert-warning small mb-0"><i class="bi bi-info-circle"></i> This is an <strong>estimate</strong>, not a guarantee. It starts from typical national average yields, adjusted for your inputs, and uses the crop model's ideal ranges for soil and weather. It is not trained on yield records. Real yield depends on variety, pests, rain and care; prices change daily.</div>
+  </div>
+</div>
+{% endblock %}

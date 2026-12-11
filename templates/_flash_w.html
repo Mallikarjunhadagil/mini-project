@@ -1,0 +1,3 @@
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+<div class="w-flash" role="status">{% for category, message in messages %}<div class="w-alert {{ category }}">{{ message }}</div>{% endfor %}</div>
+{% endif %}{% endwith %}

@@ -1,0 +1,89 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge, verified, avatar, product_image with context %}
+{% block title %}Farmer dashboard{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4">
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+    <div class="d-flex gap-3 align-items-center">
+      {{ avatar(user['name'], me_photo, 'lg') }}
+      <div><h1 class="h3 fw-bold mb-0">Welcome, {{ user['name'].split()[0] }}</h1>
+        <div class="fc-muted small">{{ me_row.business_name ~ ' &middot; ' | safe if me_row.business_name }}{{ me_row.district or 'Add your location in your profile' }}</div>
+        <div>{{ verified(me_row.verified) }}</div></div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap"><a class="fc-btn fc-btn-outline" href="{{ url_for('fc.profile') }}"><i class="bi bi-person-gear"></i> Edit profile</a>
+      <a class="fc-btn fc-btn-accent" href="{{ url_for('fc.product_new') }}"><i class="bi bi-plus-lg"></i> Add New Product</a></div>
+  </div>
+  {% if incomplete %}<div class="alert alert-warning">Add your district in your <a href="{{ url_for('fc.profile') }}">profile</a> so buyers can find you by location.</div>{% endif %}
+
+  <div class="fc-kpis mb-4">
+    <div class="fc-card fc-kpi"><div class="n fc-num">{{ active_count }}</div><div class="l">Active listings</div></div>
+    <div class="fc-card fc-kpi"><div class="n fc-num">{{ fmt_qty(stock) }}</div><div class="l">Available stock</div></div>
+    <div class="fc-card fc-kpi"><div class="n fc-num">{{ counts.incoming }}</div><div class="l">Incoming purchase requests</div></div>
+    <div class="fc-card fc-kpi"><div class="n fc-num">{{ counts.pending_orders }}</div><div class="l">Pending orders</div></div>
+    <div class="fc-card fc-kpi"><div class="n fc-num">{{ counts.completed }}</div><div class="l">Completed orders</div></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="fc-card fc-card-pad mb-4">
+        <h2 class="fc-card-title"><i class="bi bi-basket2"></i> My listings</h2>
+        {% if listings %}
+        <div class="fc-scroll"><table class="fc-table"><thead><tr><th></th><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Requests</th><th></th></tr></thead><tbody>
+          {% for p in listings %}<tr>
+            <td style="width:64px">{% if p.image %}<img class="fc-thumb" src="{{ url_for('fc.media', kind='products', filename=p.image) }}" alt="">{% else %}<span class="fc-thumb-fb"><i class="bi {{ FC_CATEGORIES.get(p.category, 'bi-box-seam') }}"></i></span>{% endif %}</td>
+            <td><a href="{{ url_for('fc.product', pid=p.id) }}" class="fw-semibold">{{ p.name }}</a>{% if p.is_demo %} <span class="fc-badge fc-badge-warn">DEMO</span>{% endif %}<div class="small fc-muted">{{ p.category }}</div></td>
+            <td class="fc-num">{{ inr(p.price) }}/kg</td>
+            <td class="fc-num">{{ fmt_qty(p.quantity * FC_UNITS.get(p.unit, 1)) }}</td>
+            <td>{{ badge(badges[p.status]) }}</td>
+            <td class="fc-num">{{ p.open_requests }}</td>
+            <td class="text-end text-nowrap">
+              <a class="fc-btn fc-btn-outline fc-btn-sm" href="{{ url_for('fc.product_edit', pid=p.id) }}">Edit</a>
+              <form class="d-inline" method="post" action="{{ url_for('fc.product_pause', pid=p.id) }}"><button class="fc-btn fc-btn-outline fc-btn-sm" type="submit">{{ 'Pause' if p.status == 'active' else 'Resume' }}</button></form>
+              <form class="d-inline" method="post" action="{{ url_for('fc.product_delete', pid=p.id) }}" data-confirm="Delete this listing? This cannot be undone."><button class="fc-btn fc-btn-danger fc-btn-sm" type="submit">Delete</button></form>
+            </td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<div class="fc-empty"><i class="bi bi-basket2"></i><p class="mb-2">You have not listed any produce yet.</p><a class="fc-btn fc-btn-primary" href="{{ url_for('fc.product_new') }}">Add your first product</a></div>{% endif %}
+      </div>
+
+      <div class="fc-card fc-card-pad">
+        <h2 class="fc-card-title"><i class="bi bi-receipt"></i> Purchase requests waiting for you</h2>
+        {% if requests %}<div class="fc-scroll"><table class="fc-table"><thead><tr><th>Buyer</th><th>Product</th><th>Quantity</th><th>Offer</th><th>Status</th><th></th></tr></thead><tbody>
+          {% for r in requests %}<tr><td>{{ r.business_name or r.buyer_name }}</td><td>{{ r.product_name }}</td><td class="fc-num">{{ fmt_qty(r.quantity) }}</td><td class="fc-num">{{ inr(r.price) }}/kg</td>
+            <td>{{ badge(rbadges[r.status]) }}</td><td class="text-end"><a class="fc-btn fc-btn-primary fc-btn-sm" href="{{ url_for('fc.request_detail', rid=r.id) }}">Open</a></td></tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<div class="fc-empty"><i class="bi bi-inbox"></i>No open requests right now.</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="fc-card fc-card-pad mb-4">
+        <h2 class="fc-card-title"><i class="bi bi-chat-dots"></i> Recent buyer messages</h2>
+        {% if messages %}{% for m in messages %}
+          <a class="fc-conv" style="padding:10px 0" href="{{ url_for('fc.thread', cid=m.id) }}"><div style="flex:1;min-width:0"><div class="t"><span>{{ m.other_biz or m.other_name }}</span>{% if m.unread %}<span class="fc-unread">{{ m.unread }}</span>{% endif %}</div>
+          {% if m.product_name %}<div class="p">{{ m.product_name }}</div>{% endif %}<div class="s">{{ m.last_body or 'No messages yet' }}</div></div></a>{% endfor %}
+        {% else %}<div class="fc-empty"><i class="bi bi-chat"></i>No messages yet.</div>{% endif %}
+        <a class="small" href="{{ url_for('fc.messages') }}">Open all messages &rarr;</a>
+      </div>
+
+      <div class="fc-card fc-card-pad">
+        <h2 class="fc-card-title"><i class="bi bi-bullseye"></i> Buyers looking for what you grow</h2>
+        {% for m in matches %}
+          <div class="fc-match mb-2">
+            <div class="fw-semibold">{{ m.requirement.business_name or m.requirement.buyer_name }} <span class="fc-muted fw-normal">needs</span> {{ m.requirement.product }}</div>
+            <div class="small fc-muted">{{ fmt_qty(m.requirement.quantity) }}{% if m.requirement.max_price %} &middot; up to {{ inr(m.requirement.max_price) }}/kg{% endif %}{% if m.requirement.district %} &middot; {{ m.requirement.district }}{% endif %}</div>
+            <div class="small">Your match: <strong>{{ m.product.name }}</strong> &middot; {{ m.reasons|join(', ') }}</div>
+            <button class="fc-btn fc-btn-primary fc-btn-sm mt-2" type="button" data-bs-toggle="collapse" data-bs-target="#offer{{ m.requirement.id }}">Send an offer</button>
+            <form class="collapse mt-2 row g-2" id="offer{{ m.requirement.id }}" method="post" action="{{ url_for('fc.offer_send', rid=m.requirement.id) }}">
+              <input type="hidden" name="product_id" value="{{ m.product.id }}">
+              <div class="col-6"><label class="form-label small" for="op{{ m.requirement.id }}">Price &#8377;/kg</label><input class="form-control" id="op{{ m.requirement.id }}" name="price" inputmode="decimal" required value="{{ '%g'|format(m.product.price) }}"></div>
+              <div class="col-6"><label class="form-label small" for="oq{{ m.requirement.id }}">Quantity kg</label><input class="form-control" id="oq{{ m.requirement.id }}" name="quantity" inputmode="decimal" required value="{{ '%g'|format([m.requirement.quantity, m.product.quantity * FC_UNITS.get(m.product.unit, 1)]|min) }}"></div>
+              <div class="col-12"><input class="form-control" name="note" maxlength="300" placeholder="Note (optional)"></div>
+              <div class="col-12"><button class="fc-btn fc-btn-accent fc-btn-sm" type="submit">Send offer</button></div>
+            </form>
+          </div>
+        {% else %}<div class="fc-empty"><i class="bi bi-bullseye"></i>No open buyer requirements match your active listings yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

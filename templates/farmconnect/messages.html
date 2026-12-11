@@ -1,0 +1,40 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Messages{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-3">
+  <div class="fc-card fc-chat {{ 'has-thread' if active }}" id="fcChat" {% if active %}data-cid="{{ active.id }}" data-after="{{ initial[-1].id if initial else 0 }}"{% endif %}>
+    <aside class="fc-convlist" aria-label="Conversations">
+      {% for c in convs %}<a class="fc-conv {{ 'on' if active and active.id == c.id }}" href="{{ url_for('fc.thread', cid=c.id) }}">
+        {{ avatar(c.other_biz or c.other_name, none) }}
+        <div class="flex-grow-1" style="min-width:0"><div class="t"><span>{{ c.other_biz or c.other_name }}</span>{% if c.unread %}<span class="fc-unread">{{ c.unread }}</span>{% endif %}</div>
+          {% if c.product_name %}<div class="p">{{ c.product_name }}</div>{% endif %}<div class="s">{{ c.last_body or 'No messages yet' }}</div>
+          <div class="small fc-muted">{{ (c.last_message_at or '')[:16] }}</div></div></a>
+      {% else %}<div class="fc-empty"><i class="bi bi-chat-dots"></i>No conversations yet.{% if user['role'] == 'buyer' %} Use <strong>Contact Farmer</strong> on a product to start one.{% endif %}</div>{% endfor %}
+    </aside>
+    {% if active %}
+    {% set other = (active.business_name or active.buyer_name) if am_farmer else active.farmer_name %}
+    <section class="fc-thread" aria-label="Conversation">
+      <div class="fc-thread-head">
+        <a class="fc-chat-back fc-btn fc-btn-outline fc-btn-sm" href="{{ url_for('fc.messages') }}">&larr;</a>
+        <div><div class="fw-bold">{{ other }} {% if (active.buyer_verified if am_farmer else active.farmer_verified) %}<i class="bi bi-patch-check-fill" style="color:#1f7a45" title="Verified by an administrator"></i>{% endif %}</div>
+          {% if active.product_name %}<div class="small fc-muted">About: <a href="{{ url_for('fc.product', pid=active.product_id) }}">{{ active.product_name }}</a>{% if active.product_price %} &middot; listed at {{ inr(active.product_price) }}/kg{% endif %}</div>{% endif %}</div>
+      </div>
+      <div class="fc-msgs" id="fcMsgs" aria-live="polite"></div>
+      <form class="fc-compose" id="fcSend" autocomplete="off">
+        <div class="collapse w-100 mb-2" id="offerBox"><div class="row g-2">
+          <div class="col-6"><input class="form-control" id="offPrice" inputmode="decimal" placeholder="Price &#8377;/kg" aria-label="Proposed price per kg"></div>
+          <div class="col-6"><input class="form-control" id="offQty" inputmode="decimal" placeholder="Quantity kg (optional)" aria-label="Quantity in kg"></div></div></div>
+        <div class="d-flex gap-2 w-100">
+          <button class="fc-btn fc-btn-outline" type="button" data-bs-toggle="collapse" data-bs-target="#offerBox" title="Propose a price" aria-label="Propose a price"><i class="bi bi-tag"></i></button>
+          <input class="form-control" id="fcText" maxlength="1000" placeholder="Type a message" aria-label="Message">
+          <button class="fc-btn fc-btn-primary" type="submit"><i class="bi bi-send"></i> Send</button></div>
+      </form>
+    </section>
+    <script type="application/json" id="fcInitial">{{ initial|tojson }}</script>
+    {% else %}
+    <section class="fc-thread"><div class="fc-empty" style="margin:auto"><i class="bi bi-chat-square-text"></i>Choose a conversation to read it.</div></section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

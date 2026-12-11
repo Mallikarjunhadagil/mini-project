@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.secret_key
+farm.db
+uploads/
+tests/
+*.zip
+.git/
+models/disease_model.keras

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Crop Market Prices - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1><i class="bi bi-graph-up-arrow text-success"></i> Crop Market Prices</h1>
+  <p>Mandi prices from Agmarknet (data.gov.in). All prices are in Rs per quintal (100 kg).</p>
+</div>
+
+<div id="banner"></div>
+
+<div class="card-sfa mb-3"><div class="card-body-sfa">
+  <form class="row g-2" id="filters">
+    <div class="col-12 col-md-4"><label class="form-label">Search crop</label>
+      <input class="form-control" id="q" placeholder="e.g. tomato, wheat, onion"></div>
+    <div class="col-6 col-md-2"><label class="form-label">Category</label><select class="form-select" id="category"><option value="">All</option></select></div>
+    <div class="col-6 col-md-3"><label class="form-label">State</label><select class="form-select" id="state"><option value="">All states</option></select></div>
+    <div class="col-12 col-md-3"><label class="form-label">Market location</label><select class="form-select" id="market"><option value="">All markets</option></select></div>
+  </form>
+</div></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+  <div class="text-muted small" id="meta"></div>
+  <button class="btn btn-sm btn-outline-green" id="refreshBtn"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+</div>
+
+<div class="card-sfa"><div class="table-responsive">
+  <table class="table table-sfa table-hover mb-0">
+    <thead><tr><th>Crop</th><th>Market</th><th class="text-end">Min</th><th class="text-end">Max</th><th class="text-end">Modal</th><th>Change</th><th>Date</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="7">Loading...</td></tr></tbody>
+  </table>
+</div></div>
+<div class="text-muted small mt-2">Change compares the modal price with the previous update stored for the same crop and market. It shows "-" until a second update has been recorded.</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = id => document.getElementById(id);
+let optionsFilled = false;
+
+function fillOptions(sel, items, placeholder) {
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${placeholder}</option>` + items.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join("");
+  sel.value = items.includes(cur) ? cur : "";
+}
+
+function changeCell(r) {
+  if (r.change == null) return '<span class="chg-none">-</span>';
+  if (r.change > 0) return `<span class="chg-up"><i class="bi bi-arrow-up"></i> ${r.change_pct}%<br><small>+${fmtINR(r.change)}</small></span>`;
+  if (r.change < 0) return `<span class="chg-down"><i class="bi bi-arrow-down"></i> ${Math.abs(r.change_pct)}%<br><small>-${fmtINR(Math.abs(r.change))}</small></span>`;
+  return '<span class="chg-none">No change</span>';
+}
+
+async function load(keepStateFilters = true) {
+  setHTML("rows", `<tr><td colspan="7">${loadingHTML("Fetching market prices...")}</td></tr>`);
+  const p = new URLSearchParams({ q: $("q").value, category: $("category").value, state: $("state").value, market: $("market").value });
+  try {
+    const d = await api("/api/market?" + p);
+    setHTML("banner", d.mode === "demo"
+      ? modeBanner("demo", "<strong>SAMPLE DATA - not live prices.</strong> " + escapeHtml(d.notice || ""))
+      : modeBanner("live", `Live prices from ${escapeHtml(d.source)}.`));
+
+    if (!optionsFilled || !keepStateFilters) {
+      fillOptions($("category"), d.categories, "All");
+      fillOptions($("state"), d.states, "All states");
+      optionsFilled = true;
+    }
+    fillOptions($("market"), d.markets, "All markets");
+
+    const when = d.latest_market_date ? `Latest market update: <strong>${escapeHtml(d.latest_market_date)}</strong> - ` : "";
+    $("meta").innerHTML = `${when}fetched ${fmtDateTime(d.fetched_at)} - ${d.total} result${d.total === 1 ? "" : "s"}${d.total > d.records.length ? ` (showing ${d.records.length})` : ""}${d.partial ? " - Showing the latest batch only. Pick a state or search a crop to see everything for it." : ""}`;
+
+    if (d.state_note) $("meta").insertAdjacentHTML("beforeend", ` - <span>${escapeHtml(d.state_note)}</span>`);
+    setHTML("rows", d.records.length ? d.records.map(r => `<tr>
+      <td><div class="fw-semibold">${escapeHtml(r.commodity)}</div><div class="small text-muted">${escapeHtml(r.variety)} - ${escapeHtml(r.category)}</div></td>
+      <td>${escapeHtml(r.market)}<div class="small text-muted">${escapeHtml(r.district)}${r.district && r.state ? ", " : ""}${escapeHtml(r.state)}</div></td>
+      <td class="text-end">${fmtINR(r.min_price)}</td><td class="text-end">${fmtINR(r.max_price)}</td>
+      <td class="text-end fw-bold">${fmtINR(r.modal_price)}</td>
+      <td>${changeCell(r)}</td><td class="small">${escapeHtml(r.arrival_date)}</td></tr>`).join("")
+      : '<tr><td colspan="7" class="text-center text-muted py-4">No prices match these filters.</td></tr>');
+  } catch (e) {
+    setHTML("rows", `<tr><td colspan="7">${errorHTML(e.message)}</td></tr>`);
+  }
+}
+
+let timer;
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => load(), 350); });
+["category", "market"].forEach(id => $(id).addEventListener("change", () => load()));
+$("state").addEventListener("change", () => { $("market").value = ""; load(); });
+$("filters").addEventListener("submit", e => e.preventDefault());
+$("refreshBtn").addEventListener("click", () => load());
+load();
+onLang(() => { optionsFilled = false; load(false); });
+</script>
+{% endblock %}

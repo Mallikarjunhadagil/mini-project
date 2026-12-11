@@ -1,0 +1,52 @@
+# Render Blueprint - one Flask web service (the website AND the API live together).
+# Nothing here is a secret: secret values are created / pasted in the Render dashboard, never in this file.
+services:
+  - type: web
+    name: farm-assistant
+    runtime: python
+    plan: free                      # FREE: sleeps after 15 min idle and has NO persistent disk (see DEPLOY_RENDER.md)
+    region: singapore               # closest Render region to Bangalore
+    buildCommand: pip install -r requirements.txt
+    startCommand: sh deploy/start.sh   # creates/updates the database, then runs gunicorn on Render's $PORT
+    healthCheckPath: /healthz
+    autoDeploy: true                # every push to the main branch redeploys
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: PRODUCTION
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true         # Render invents a long random value; you never see it in GitHub
+      - key: ADMIN_EMAILS
+        sync: false                 # you type this in the dashboard
+      - key: DATA_GOV_API_KEY
+        sync: false                 # you paste your (new) key in the dashboard
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: CRON_TOKEN
+        generateValue: true         # copy this value into your free scheduler (header X-Cron-Token)
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SMS_PROVIDER
+        sync: false
+      - key: FAST2SMS_API_KEY
+        sync: false
+      - key: DISEASE_CONF_THRESHOLD
+        value: "0.70"
+      # ---- Data that must survive restarts: needs a PAID plan + disk. Then uncomment BOTH blocks. ----
+      # - key: DATABASE_PATH
+      #   value: /var/data/farm.db
+      # - key: UPLOAD_PATH
+      #   value: /var/data/uploads
+    # disk:
+    #   name: farm-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

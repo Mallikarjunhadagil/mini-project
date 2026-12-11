@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Animals - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% include "_money_tabs.html" %}
+{% set sub = 'animals' %}{% include "_dairy_tabs.html" %}
+{% for r in reminders %}<div class="alert {{ 'alert-danger' if r.late > 0 else 'alert-info' }} py-2"><i class="bi bi-bell"></i> <a href="{{ url_for('ft.animal_detail', aid=r.animal_id) }}">{{ r.tag }}</a>: {{ r.label }} {{ 'was due ' ~ r.late ~ ' day(s) ago (' ~ r.due ~ ')' if r.late > 0 else 'on ' ~ r.due }}</div>{% endfor %}
+<div class="row g-3">
+  <div class="col-12 col-lg-4"><div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Add an animal</h2>
+    <form method="post" action="{{ url_for('ft.animal_add') }}" class="row g-2">
+      <div class="col-6"><label class="form-label small" for="a_t">Name / tag</label><input class="form-control form-control-sm" id="a_t" name="tag" maxlength="30" required></div>
+      <div class="col-6"><label class="form-label small" for="a_k">Type</label><select class="form-select form-select-sm" id="a_k" name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label small" for="a_b">Breed</label><input class="form-control form-control-sm" id="a_b" name="breed" maxlength="40"></div>
+      <div class="col-6"><label class="form-label small" for="a_d">Date of birth</label><input class="form-control form-control-sm" id="a_d" name="dob" type="date" max="{{ today }}"></div>
+      <div class="col-6"><label class="form-label small" for="a_s">Source</label><select class="form-select form-select-sm" id="a_s" name="source"><option value="born">Born on my farm</option><option value="bought">Bought</option></select></div>
+      <div class="col-6"><label class="form-label small" for="a_p">Price paid (Rs)</label><input class="form-control form-control-sm" id="a_p" name="price" type="number" step="any" min="0"></div>
+      <div class="col-12"><button class="btn btn-green btn-sm w-100" type="submit">Add animal</button></div>
+    </form></div></div></div>
+  <div class="col-12 col-lg-8"><div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">My animals</h2>
+    {% if animals %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Tag</th><th>Type</th><th class="text-end">Milk, 30 days</th><th>Status</th></tr></thead><tbody>
+    {% for a in animals %}<tr><td><a href="{{ url_for('ft.animal_detail', aid=a.id) }}">{{ a.tag }}</a></td><td>{{ a.kind }}{% if a.breed %} <span class="text-muted small">({{ a.breed }})</span>{% endif %}</td><td class="text-end">{{ '{:,.0f}'.format(a.litres30) }} L</td><td>{{ a.status }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="text-muted mb-0">No animals yet. Add your cows and buffaloes to track milk per animal, vaccinations and calving.</p>{% endif %}</div></div></div>
+</div>
+{% endblock %}

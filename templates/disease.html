@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Disease Detection - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1><i class="bi bi-bug text-success"></i> Plant Disease Detection</h1>
+  <p>Upload or capture a clear photo of one leaf. A CNN model trained on the PlantVillage dataset will suggest the likely disease.</p>
+</div>
+
+<div id="banner"></div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <div class="card-sfa"><div class="card-body-sfa">
+      <div class="card-title mb-3">1. Add a leaf photo</div>
+
+      <label class="dropzone d-block" for="fileInput" id="dropzone">
+        <i class="bi bi-cloud-arrow-up fs-1 text-success"></i>
+        <div class="fw-semibold">Click to upload a photo</div>
+        <div class="small text-muted">JPG or PNG, up to 8 MB</div>
+      </label>
+      <input type="file" id="fileInput" accept="image/*" class="d-none">
+
+      <div class="d-flex gap-2 mt-3 flex-wrap">
+        <label class="btn btn-outline-green flex-fill mb-0" for="phoneCam"><i class="bi bi-camera"></i> Take photo</label>
+        <input type="file" id="phoneCam" accept="image/*" capture="environment" class="d-none">
+        <button class="btn btn-outline-green flex-fill" id="webcamBtn" type="button"><i class="bi bi-camera-video"></i> Use webcam</button>
+      </div>
+
+      <div id="cameraBox" class="mt-3 d-none">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="d-flex gap-2 mt-2">
+          <button class="btn btn-green flex-fill" id="snapBtn" type="button"><i class="bi bi-camera-fill"></i> Capture</button>
+          <button class="btn btn-outline-secondary" id="closeCam" type="button">Close</button>
+        </div>
+      </div>
+
+      <div id="previewWrap" class="mt-3 d-none">
+        <img id="preview" class="preview-img" alt="Selected leaf">
+        <button class="btn btn-green w-100 mt-3" id="analyzeBtn"><i class="bi bi-search"></i> Analyze leaf</button>
+      </div>
+
+      <div class="small text-muted mt-3"><i class="bi bi-lightbulb"></i> Tips: one leaf, daylight, plain background, leaf fills most of the frame, camera in focus.</div>
+    </div></div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card-sfa h-100"><div class="card-body-sfa" id="result">
+      <div class="card-title mb-2">2. Result</div>
+      <p class="text-muted mb-0">Your result will appear here after you analyze a photo.</p>
+    </div></div>
+  </div>
+</div>
+<canvas id="snapCanvas" class="d-none"></canvas>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = id => document.getElementById(id);
+let currentFile = null, stream = null;
+
+fetch("/api/status").then(r => r.json()).then(s => {
+  const d = s.disease;
+  $("banner").innerHTML = d.ready
+    ? modeBanner("live", `AI model loaded: ${d.classes} plant disease classes${d.accuracy ? `, ${d.accuracy}% accuracy on held-out PlantVillage photos` : ""}. It only knows the crops it was trained on, so it can be wrong for other plants.`)
+    : modeBanner("demo", "<strong>Demonstration mode:</strong> the trained disease model is not set up yet, so no diagnosis will be made. " + escapeHtml(d.problem || "") + " See the README, section \"Train the disease detection model\".");
+}).catch(() => {});
+
+function setFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { toast("Please choose an image file.", "danger"); return; }
+  currentFile = file;
+  $("preview").src = URL.createObjectURL(file);
+  $("previewWrap").classList.remove("d-none");
+  closeCamera();
+  setHTML("result", '<div class="card-title mb-2">2. Result</div><p class="text-muted mb-0">Photo ready. Press "Analyze leaf".</p>');
+}
+$("fileInput").addEventListener("change", e => setFile(e.target.files[0]));
+$("phoneCam").addEventListener("change", e => setFile(e.target.files[0]));
+
+const dz = $("dropzone");
+["dragover", "dragenter"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); }));
+dz.addEventListener("drop", e => { e.preventDefault(); setFile(e.dataTransfer.files[0]); });
+
+/* webcam capture (desktop) */
+async function openCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    $("video").srcObject = stream;
+    $("cameraBox").classList.remove("d-none");
+  } catch (e) {
+    toast("Camera could not be opened. Allow camera access or upload a photo instead.", "danger");
+  }
+}
+function closeCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("cameraBox").classList.add("d-none");
+}
+$("webcamBtn").addEventListener("click", openCamera);
+$("closeCam").addEventListener("click", closeCamera);
+$("snapBtn").addEventListener("click", () => {
+  const v = $("video"), c = $("snapCanvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob(blob => setFile(new File([blob], "leaf.jpg", { type: "image/jpeg" })), "image/jpeg", 0.92);
+});
+
+const list = items => `<ul class="result-list">${items.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>`;
+
+function showResult(r) {
+  if (r.mode === "demo" || (!r.diagnosed && !r.retry)) {
+    setHTML("result", `<div class="card-title mb-2">2. Result</div>${modeBanner("demo", escapeHtml(r.message))}`);
+    return;
+  }
+  if (!r.diagnosed) {
+    const guesses = (r.top_guesses || []).map(g => `<li>${escapeHtml(g.label)} (${g.confidence}%)</li>`).join("");
+    setHTML("result", `<div class="card-title mb-2">2. Result</div>
+      <div class="alert-sfa warning"><i class="bi bi-camera"></i><div><strong>Please upload another photo</strong><br>${escapeHtml(r.message)}</div></div>
+      ${guesses ? `<div class="small text-muted mt-2">Low-confidence guesses (not a diagnosis):</div><ul class="small text-muted">${guesses}</ul>` : ""}`);
+    return;
+  }
+  const level = r.healthy ? "success" : "warning";
+  setHTML("result", `
+    <div class="card-title mb-3">2. Result</div>
+    <div class="alert-sfa ${level}"><i class="bi ${r.healthy ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill"}"></i>
+      <div><div class="small">${escapeHtml(r.crop)}</div><div class="fs-5 fw-bold">${r.healthy ? "Healthy leaf" : escapeHtml(r.disease)}</div></div></div>
+    <div class="mb-3"><div class="d-flex justify-content-between small"><span>Confidence</span><strong>${r.confidence}%</strong></div>
+      <div class="conf-bar"><div style="width:${r.confidence}%"></div></div></div>
+    <h3 class="h6 fw-bold"><i class="bi bi-eye"></i> Symptoms</h3><p>${escapeHtml(r.symptoms)}</p>
+    <h3 class="h6 fw-bold"><i class="bi bi-capsule"></i> Suggested treatment</h3>${list(r.treatment)}
+    <h3 class="h6 fw-bold mt-3"><i class="bi bi-shield-check"></i> Prevention tips</h3>${list(r.prevention)}
+    ${(r.top_guesses || []).length > 1 ? `<div class="small text-muted mt-3">Other possibilities: ${r.top_guesses.slice(1).map(g => `${escapeHtml(g.label)} (${g.confidence}%)`).join(", ")}</div>` : ""}
+    <div class="alert-sfa warning kn-only mt-3"><i class="bi bi-translate"></i><div>ರೋಗದ ಲಕ್ಷಣ, ಚಿಕಿತ್ಸೆ ಮತ್ತು ತಡೆಗಟ್ಟುವ ಸಲಹೆಗಳು ಸದ್ಯಕ್ಕೆ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯ (ರಾಸಾಯನಿಕ ಸಲಹೆಯಲ್ಲಿ ತಪ್ಪು ಅನುವಾದ ಆಗಬಾರದೆಂದು). ಸಿಂಪಡಿಸುವ ಮೊದಲು ನಿಮ್ಮ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ ಅಥವಾ KVK ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ.</div></div>
+    <div class="small text-muted mt-3"><i class="bi bi-info-circle"></i> ${escapeHtml(r.disclaimer || "")}</div>`);
+}
+
+$("analyzeBtn").addEventListener("click", async () => {
+  if (!currentFile) return;
+  const fd = new FormData();
+  fd.append("image", currentFile);
+  $("analyzeBtn").disabled = true;
+  setHTML("result", '<div class="card-title mb-2">2. Result</div>' + loadingHTML("Analyzing leaf..."));
+  try { showResult(await api("/api/disease", { method: "POST", body: fd })); }
+  catch (e) { setHTML("result", '<div class="card-title mb-2">2. Result</div>' + errorHTML(e.message)); }
+  finally { $("analyzeBtn").disabled = false; }
+});
+window.addEventListener("beforeunload", closeCamera);
+</script>
+{% endblock %}

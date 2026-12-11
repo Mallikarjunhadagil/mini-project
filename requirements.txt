@@ -1,0 +1,16 @@
+Flask>=3.0
+requests>=2.31
+python-dotenv>=1.0
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+joblib>=1.3
+Pillow>=10.0
+# production web server used when hosting (not available on Windows; use `python app.py` there)
+gunicorn>=22.0; sys_platform != "win32"
+
+# Plant disease detection needs TensorFlow as well. It is a separate, large download that only
+# works on Python 3.10 - 3.12, so it lives in its own file:  pip install -r requirements-disease.txt
+
+# Optional: instant message delivery in Farm Connect chat. Without it the chat still works and refreshes every few seconds.
+# pip install flask-socketio

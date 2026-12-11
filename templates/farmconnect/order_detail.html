@@ -1,0 +1,71 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Order #{{ o.id }}{% endblock %}
+{% block fc_content %}
+{% set other_name = (o.business_name or o.buyer_name) if am_farmer else o.farmer_name %}
+<div class="fc-wrap py-4" style="max-width:900px">
+  <a href="{{ url_for('fc.orders_list') }}" class="small">&larr; All orders</a>
+  <div class="d-flex justify-content-between flex-wrap gap-2 align-items-center mt-2 mb-3">
+    <h1 class="h3 fw-bold mb-0">Order #{{ o.id }}: {{ o.product_name }}</h1>{{ bdg(badge) }}
+  </div>
+  {% if o.status != 'cancelled' %}
+  <div class="fc-card fc-card-pad mb-3"><div class="fc-timeline">
+    {% set order_idx = steps.index(o.status) if o.status in steps else 0 %}
+    {% for s in steps %}<div class="st {{ 'done' if loop.index0 <= order_idx }}">{{ {'confirmed':'Order confirmed','arranged':'Delivery / pickup arranged','packed':'Packed','out':('Out for delivery' if o.delivery_method != 'pickup' else 'Ready for pickup'),'completed':'Delivered / completed'}[s] }}</div>{% endfor %}
+  </div></div>{% endif %}
+  <div class="fc-card fc-card-pad mb-3">
+    <dl class="fc-spec mb-0">
+      <div><dt>{{ 'Buyer' if am_farmer else 'Farmer' }}</dt><dd>{{ other_name }} {% if (o.buyer_verified if am_farmer else o.farmer_verified) %}<i class="bi bi-patch-check-fill" style="color:#1f7a45" title="Verified by an administrator"></i>{% endif %}</dd></div>
+      <div><dt>Quantity</dt><dd class="fc-num">{{ fmt_qty(o.quantity) }}</dd></div>
+      <div><dt>Agreed price</dt><dd class="fc-num">{{ inr(o.price) }}/kg</dd></div>
+      <div><dt>Total</dt><dd class="fc-num">{{ inr(total) }}</dd></div>
+      <div><dt>Handover</dt><dd>{{ delivery[o.delivery_method] }}</dd></div>
+      <div><dt>Date</dt><dd>{{ o.delivery_date or 'Not arranged yet' }}</dd></div>
+    </dl>
+    {% if o.delivery_note %}<p class="mt-3 mb-0"><strong>Note:</strong> {{ o.delivery_note }}</p>{% endif %}
+    <p class="small fc-muted mt-3 mb-0">Payment is agreed and made directly between farmer and buyer. Farm Connect does not handle money.</p>
+  </div>
+  {% if o.status in ('confirmed', 'arranged', 'packed', 'out') %}
+  <div class="fc-card fc-card-pad mb-3">
+    <h2 class="fc-card-title">Actions</h2>
+    {% if am_farmer %}
+    <form method="post" action="{{ url_for('fc.order_action', oid=o.id, action='arrange') }}" class="row g-3 mb-3">
+      <div class="col-md-4"><label class="form-label" for="d_m">Pickup or delivery</label><select class="form-select" id="d_m" name="delivery_method">{% for k, v in delivery.items() %}<option value="{{ k }}" {{ 'selected' if k == o.delivery_method }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label" for="d_d">Date</label><input class="form-control" type="date" id="d_d" name="delivery_date" min="{{ today }}" required value="{{ o.delivery_date or '' }}"></div>
+      <div class="col-md-4"><label class="form-label" for="d_n">Note</label><input class="form-control" id="d_n" name="delivery_note" maxlength="300" value="{{ o.delivery_note }}"></div>
+      <div class="col-12"><button class="fc-btn fc-btn-primary" type="submit">{{ 'Update' if o.status == 'arranged' else 'Save' }} delivery details</button></div>
+    </form>{% endif %}
+    {% if am_farmer %}<div class="d-flex gap-2 flex-wrap mb-3">
+      {% if o.status in ('confirmed', 'arranged') %}<form method="post" action="{{ url_for('fc.order_action', oid=o.id, action='pack') }}"><button class="fc-btn fc-btn-outline" type="submit"><i class="bi bi-box-seam"></i> Mark packed</button></form>{% endif %}
+      {% if o.status in ('confirmed', 'arranged', 'packed') %}<form method="post" action="{{ url_for('fc.order_action', oid=o.id, action='dispatch') }}"><button class="fc-btn fc-btn-outline" type="submit"><i class="bi bi-truck"></i> {{ 'Out for delivery' if o.delivery_method != 'pickup' else 'Ready for pickup' }}</button></form>{% endif %}
+    </div>{% endif %}
+    <form method="post" action="{{ url_for('fc.order_action', oid=o.id, action='complete') }}" class="mb-3" data-confirm="Mark this order as delivered? Stock and sales totals will be updated.">
+      {% if am_farmer %}<div class="row g-2 align-items-end"><div class="col-sm-5"><label class="form-label" for="dq">Quantity actually delivered (kg)</label>
+        <input class="form-control" id="dq" name="delivered_qty" inputmode="decimal" value="{{ '%g'|format(o.quantity) }}"><div class="fc-help">If less than {{ fmt_qty(o.quantity) }}, the rest goes back into stock.</div></div>
+        <div class="col-auto"><button class="fc-btn fc-btn-primary" type="submit">Mark delivered</button></div></div>
+      {% else %}<button class="fc-btn fc-btn-primary" type="submit">I received the order</button>{% endif %}
+    </form>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if o.status != 'out' %}<form method="post" action="{{ url_for('fc.order_action', oid=o.id, action='cancel') }}" data-confirm="Cancel this order? The stock goes back to the listing."><button class="fc-btn fc-btn-danger" type="submit">Cancel order</button></form>{% endif %}
+      <a class="fc-btn fc-btn-outline" href="{{ url_for('fc.messages') }}"><i class="bi bi-chat-dots"></i> Messages</a>
+      {% if wa %}<a class="fc-btn fc-btn-whatsapp" href="{{ wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
+    </div>
+  </div>{% elif wa %}<a class="fc-btn fc-btn-whatsapp" href="{{ wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
+  {% if o.status == 'completed' %}
+  <div class="fc-card fc-card-pad mt-3">
+    {% if o.delivered_qty is not none %}<p class="mb-2"><strong>Delivered:</strong> {{ fmt_qty(o.delivered_qty) }}{% if o.delivered_qty < o.quantity %} (ordered {{ fmt_qty(o.quantity) }}){% endif %}</p>{% endif %}
+    {% if review %}
+      <h2 class="fc-card-title">Review</h2>
+      <div style="color:#e0a526;font-size:1.3rem" aria-label="{{ review.rating }} of 5 stars">{{ '★' * review.rating }}<span style="color:#cfd8d0">{{ '★' * (5 - review.rating) }}</span></div>
+      {% if review.comment %}<p class="mb-0">{{ review.comment }}</p>{% endif %}
+    {% elif not am_farmer %}
+      <h2 class="fc-card-title">Rate this farmer</h2>
+      <form method="post" action="{{ url_for('fc.order_review', oid=o.id) }}" class="row g-2">
+        <div class="col-sm-3"><label class="form-label" for="rt">Stars</label><select class="form-select" id="rt" name="rating" required><option value="">Choose…</option>{% for n in (5,4,3,2,1) %}<option value="{{ n }}">{{ n }} - {{ {5:'Excellent',4:'Good',3:'OK',2:'Poor',1:'Bad'}[n] }}</option>{% endfor %}</select></div>
+        <div class="col-sm-7"><label class="form-label" for="rc">Comment (optional)</label><input class="form-control" id="rc" name="comment" maxlength="500"></div>
+        <div class="col-sm-2 d-flex align-items-end"><button class="fc-btn fc-btn-primary w-100" type="submit">Submit</button></div>
+      </form>
+    {% else %}<p class="fc-muted mb-0">The buyer has not left a review yet.</p>{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}

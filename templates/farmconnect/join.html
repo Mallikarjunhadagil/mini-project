@@ -1,0 +1,39 @@
+{% extends "farmconnect/fc_base.html" %}
+{% block title %}{{ 'Join as a Farmer' if role == 'farmer' else 'Register as a Business Buyer' }}{% endblock %}
+{% block fc_content %}
+<section class="fc-section tight">
+  <div class="fc-wrap" style="max-width:760px">
+    <div class="fc-card fc-card-pad p-md-4">
+      <span class="fc-eyebrow" style="color:var(--fc-secondary)">{{ 'For farmers' if role == 'farmer' else 'For businesses' }}</span>
+      <h1 class="h3 fw-bold mb-1">{{ 'Join as a Farmer' if role == 'farmer' else 'Register as a Business Buyer' }}</h1>
+      <p class="fc-muted">{{ 'List your produce and receive purchase requests from restaurants, hotels, supermarkets and wholesalers.' if role == 'farmer' else 'Find farmers, post bulk requirements and agree prices directly.' }}</p>
+      <form method="post" class="row g-3" novalidate>
+        <div class="col-md-6"><label class="form-label" for="name">Your name *</label><input class="form-control" id="name" name="name" required value="{{ form.get('name','') }}" autocomplete="name"></div>
+        <div class="col-md-6"><label class="form-label" for="email">Email *</label><input class="form-control" id="email" name="email" type="email" required value="{{ form.get('email','') }}" autocomplete="email"></div>
+        <div class="col-md-6"><label class="form-label" for="password">Password * (6+ characters)</label><input class="form-control" id="password" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
+        <div class="col-md-6"><label class="form-label" for="phone">Mobile number (optional)</label><input class="form-control" id="phone" name="phone" inputmode="tel" placeholder="98450 12345" value="{{ form.get('phone','') }}" autocomplete="tel"></div>
+        {% if role == 'buyer' %}
+        <div class="col-md-6"><label class="form-label" for="business_name">Business name *</label><input class="form-control" id="business_name" name="business_name" value="{{ form.get('business_name','') }}"></div>
+        <div class="col-md-6"><label class="form-label" for="business_type">Business type *</label>
+          <select class="form-select" id="business_type" name="business_type"><option value="">Choose...</option>
+          {% for t in business_types %}<option {{ 'selected' if form.get('business_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+        {% else %}
+        <div class="col-md-6"><label class="form-label" for="business_name">Farm name (optional)</label><input class="form-control" id="business_name" name="business_name" value="{{ form.get('business_name','') }}"></div>
+        <div class="col-md-6"></div>
+        {% endif %}
+        <div class="col-md-6"><label class="form-label" for="district">District or city *</label>
+          <select class="form-select" id="district" name="district"><option value="">Choose...</option>
+          {% for d in places %}<option {{ 'selected' if form.get('district') == d }}>{{ d }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label" for="village">Village / town (optional)</label><input class="form-control" id="village" name="village" value="{{ form.get('village','') }}"></div>
+        <div class="col-12"><div class="form-check">
+          <input class="form-check-input" type="checkbox" id="share_phone" name="share_phone" value="1" {{ 'checked' if form.get('share_phone') }}>
+          <label class="form-check-label" for="share_phone">Let signed-in Farm Connect users contact me on WhatsApp using this number.</label>
+          <div class="fc-help">Off by default. Your number is never shown as text, and you can turn this off any time in your profile.</div></div></div>
+        <div class="col-12 d-grid d-sm-flex gap-2 align-items-center">
+          <button class="fc-btn fc-btn-primary" type="submit">Create my account</button>
+          <span class="small fc-muted">Already registered? <a href="{{ url_for('login', next=url_for('fc.dashboard')) }}">Log in</a></span></div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

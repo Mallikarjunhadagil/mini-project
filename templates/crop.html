@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Crop Recommendation - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1><i class="bi bi-tree text-success"></i> Crop Recommendation</h1>
+  <p>Enter your soil and weather conditions. A Random Forest model suggests the most suitable crop.</p>
+</div>
+
+<div id="banner"></div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <ul class="nav nav-pills mb-3 gap-1" id="modeTabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" id="tabNpk" type="button" role="tab" aria-selected="true">I know my soil NPK values</button></li>
+      <li class="nav-item"><button class="nav-link" id="tabLoc" type="button" role="tab" aria-selected="false">I don't know NPK - use my location</button></li>
+    </ul>
+    <div class="card-sfa" id="paneNpk"><div class="card-body-sfa">
+      <form id="cropForm" class="row g-3" novalidate>
+        <div class="col-12"><label class="form-label" for="soil">Soil type</label>
+          <select class="form-select" id="soil">
+            <option value="">Not sure / skip</option>
+            {% for s in soils %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+          </select></div>
+        <div class="col-4"><label class="form-label" for="N">Nitrogen (N)</label><input class="form-control" id="N" type="number" step="any" min="0" max="300" required><div class="form-text">kg/ha</div></div>
+        <div class="col-4"><label class="form-label" for="P">Phosphorus (P)</label><input class="form-control" id="P" type="number" step="any" min="0" max="300" required><div class="form-text">kg/ha</div></div>
+        <div class="col-4"><label class="form-label" for="K">Potassium (K)</label><input class="form-control" id="K" type="number" step="any" min="0" max="400" required><div class="form-text">kg/ha</div></div>
+        <div class="col-6"><label class="form-label" for="ph">Soil pH</label><input class="form-control" id="ph" type="number" step="0.1" min="3" max="10" required></div>
+        <div class="col-6"><label class="form-label" for="rainfall">Rainfall (mm)</label><input class="form-control" id="rainfall" type="number" step="any" min="0" required><div class="form-text">average per month</div></div>
+        <div class="col-6"><label class="form-label" for="temperature">Temperature (°C)</label><input class="form-control" id="temperature" type="number" step="any" min="-5" max="55" required></div>
+        <div class="col-6"><label class="form-label" for="humidity">Humidity (%)</label><input class="form-control" id="humidity" type="number" step="any" min="0" max="100" required></div>
+
+        <div class="col-12">
+          <div class="border rounded-3 p-2 bg-light">
+            <div class="small fw-semibold mb-1">Don't know today's weather values?</div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button class="btn btn-sm btn-outline-green" type="button" id="gpsFill"><i class="bi bi-crosshair"></i> Use my location</button>
+              <input class="form-control form-control-sm" id="placeFill" placeholder="or type a place" style="max-width:180px">
+              <button class="btn btn-sm btn-outline-green" type="button" id="placeBtn">Fill</button>
+            </div>
+            <div class="form-text" id="fillNote">Fills temperature and humidity from live weather. Rainfall is not auto-filled because forecasts only cover 5 days - enter your monthly average.</div>
+          </div>
+        </div>
+        <div class="col-12"><button class="btn btn-green w-100" type="submit" id="goBtn"><i class="bi bi-magic"></i> Recommend Crop</button></div>
+      </form>
+    </div></div>
+
+    <div class="card-sfa" id="paneLoc" hidden><div class="card-body-sfa">
+      <p class="small text-muted">No soil test? We use your place: the crops most grown in your district come first, then other crops that suit your soil, water and the season.</p>
+      <div class="d-flex gap-2 flex-wrap mb-2">
+        <button class="btn btn-sm btn-outline-green" type="button" id="locGps"><i class="bi bi-crosshair"></i> Use my location</button>
+        <input class="form-control form-control-sm" id="locPlace" placeholder="or type village / town" style="max-width:190px">
+        <button class="btn btn-sm btn-outline-green" type="button" id="locFind">Find</button>
+      </div>
+      <label class="form-label small mb-1" for="locDistrict">or choose your district (Karnataka)</label>
+      <select class="form-select form-select-sm mb-2" id="locDistrict"><option value="">Select district…</option>{% for d in districts %}<option>{{ d }}</option>{% endfor %}</select>
+      <div id="locInfo" class="small mb-2" aria-live="polite"></div>
+      <div id="locMap" hidden class="mb-2">
+        <div class="ratio ratio-16x9 rounded-3 overflow-hidden border"><iframe id="locFrame" title="Your location on Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+        <a id="locOpen" class="small" target="_blank" rel="noopener" href="#"><i class="bi bi-box-arrow-up-right"></i> Open in Google Maps</a>
+      </div>
+      <div id="locWater" class="small mb-2" aria-live="polite"></div>
+      <div class="border rounded-3 p-2 mb-2">
+        <div class="fw-semibold small mb-1">Do you have water for irrigation on your land?</div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="wWell"><label class="form-check-label" for="wWell">Open well</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="wBore"><label class="form-check-label" for="wBore">Borewell</label></div>
+        <div class="form-check" id="wSurfaceRow" hidden><input class="form-check-input" type="checkbox" id="wSurface"><label class="form-check-label" for="wSurface">I can take water from the nearby canal / river / dam</label></div>
+        <div class="form-text">Leave all unticked if your land depends on rain only.</div>
+      </div>
+      <label class="form-label small mb-1" for="locSoil">Soil type</label>
+      <select class="form-select form-select-sm mb-3" id="locSoil"><option value="">Not sure (use district's usual soil)</option>{% for s in soils %}<option>{{ s }}</option>{% endfor %}</select>
+      <button class="btn btn-green w-100" type="button" id="locGo"><i class="bi bi-geo-alt"></i> Find crops for my area</button>
+    </div></div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card-sfa h-100"><div class="card-body-sfa" id="result">
+      <p class="text-muted mb-0">Your recommendation will appear here.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = id => document.getElementById(id);
+const FIELDS = ["N", "P", "K", "ph", "rainfall", "temperature", "humidity"];
+
+fetch("/api/status").then(r => r.json()).then(s => {
+  const c = s.crop;
+  $("banner").innerHTML = modeBanner(c.synthetic ? "demo" : "live",
+    c.synthetic
+      ? `Model: Random Forest trained on <strong>synthetic data</strong> built from typical crop growing ranges (${c.crops} crops, hold-out accuracy ${c.accuracy}%). Add the Kaggle <em>Crop_recommendation.csv</em> and re-train for a model based on measured data.`
+      : `Model: Random Forest trained on ${escapeHtml(c.source)} (${c.crops} crops, hold-out accuracy ${c.accuracy}%).`);
+}).catch(() => {});
+
+async function fillFromWeather(params) {
+  $("fillNote").textContent = "Fetching weather...";
+  try {
+    const w = await fetchWeather(params);
+    $("temperature").value = w.current.temperature;
+    $("humidity").value = w.current.humidity;
+    if (w.location.lat != null) saveLocation({ lat: w.location.lat, lon: w.location.lon, name: w.location.name });
+    $("fillNote").textContent = `Temperature and humidity filled from ${w.location.name}${w.mode === "demo" ? " (SAMPLE weather - no API key)" : ""}. Please enter rainfall yourself.`;
+  } catch (e) { $("fillNote").textContent = e.message; toast(e.message, "danger"); }
+}
+$("gpsFill").addEventListener("click", async () => {
+  try { await fillFromWeather(await requestGPS()); } catch (e) { $("fillNote").textContent = e.message; toast(e.message, "warning"); }
+});
+$("placeBtn").addEventListener("click", () => { const q = $("placeFill").value.trim(); if (q) fillFromWeather({ q }); });
+
+const unit = r => r.unit ? " " + r.unit : "";
+const list = items => items.length ? `<ul class="result-list">${items.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>` : '<p class="text-muted mb-0">None.</p>';
+
+function show(r) {
+  const alts = r.alternatives.map(a => `<span class="badge text-bg-light border fs-6 fw-normal text-capitalize me-1 mb-1">${escapeHtml(a.crop)} <span class="text-muted">${a.confidence}%</span></span>`).join("");
+  const rows = r.conditions.map(c => `<tr class="range-row"><td>${escapeHtml(c.label)}</td><td>${c.value}${unit(c)}</td><td>${c.ideal_min} to ${c.ideal_max}${unit(c)}</td>
+    <td>${c.status === "ideal" ? '<span class="cond-ok"><i class="bi bi-check-circle-fill"></i> Ideal</span>' : `<span class="cond-bad"><i class="bi bi-exclamation-circle-fill"></i> ${c.status === "low" ? "Too low" : "Too high"}</span>`}</td></tr>`).join("");
+  setHTML("result", `
+    <div class="text-muted small">Best match</div>
+    <div class="crop-name">${escapeHtml(r.best.crop)}</div>
+    <div class="mb-3 text-muted">${r.best.confidence}% model confidence - ${escapeHtml(r.match_summary)}</div>
+    <div class="mb-3"><div class="small text-muted mb-1">Other suitable crops</div>${alts}</div>
+    <h3 class="h6 fw-bold"><i class="bi bi-lightbulb"></i> Why this crop?</h3>
+    ${list(r.reasons)}
+    ${r.concerns.length ? `<h3 class="h6 fw-bold mt-3"><i class="bi bi-exclamation-triangle"></i> Things to watch</h3>${list(r.concerns)}` : ""}
+    ${r.soil_note ? `<p class="mt-3 mb-0 small"><i class="bi bi-layers"></i> ${escapeHtml(r.soil_note)}</p>` : ""}
+    <h3 class="h6 fw-bold mt-4"><i class="bi bi-sliders"></i> Suitable conditions for ${escapeHtml(r.best.crop)}</h3>
+    <div class="table-responsive"><table class="table table-sm table-sfa mb-0"><thead><tr><th>Condition</th><th>Yours</th><th>Ideal range</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`);
+}
+
+$("cropForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const body = { soil: $("soil").value };
+  FIELDS.forEach(f => body[f] = $(f).value);
+  $("goBtn").disabled = true;
+  setHTML("result", loadingHTML("Analysing conditions..."));
+  try {
+    show(await api("/api/crop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+  } catch (err) { setHTML("result", errorHTML(err.message)); }
+  finally { $("goBtn").disabled = false; }
+});
+// ---------------- Part B: no NPK values - recommend from the farmer's place
+const mode = which => {
+  const npk = which === "npk";
+  $("paneNpk").hidden = !npk; $("paneLoc").hidden = npk;
+  $("tabNpk").classList.toggle("active", npk); $("tabLoc").classList.toggle("active", !npk);
+  $("tabNpk").setAttribute("aria-selected", npk); $("tabLoc").setAttribute("aria-selected", !npk);
+};
+$("tabNpk").onclick = () => mode("npk"); $("tabLoc").onclick = () => mode("loc");
+
+let PLACE = null;
+function setLocation(loc) {
+  PLACE = loc;
+  $("locInfo").innerHTML = `<i class="bi bi-geo-alt-fill text-success"></i> <strong>${escapeHtml(loc.name)}</strong>` +
+    (loc.district ? ` - district: <strong>${escapeHtml(loc.district)}</strong>` : (loc.state && loc.state !== "Karnataka" ? ` <span class="text-muted">(local crop trends are available for Karnataka only; you will get a soil &amp; water based list)</span>` : ` <span class="text-warning">- district not recognised, please choose it below</span>`));
+  if (loc.district) $("locDistrict").value = loc.district;
+  if (loc.maps) { $("locMap").hidden = false; $("locFrame").src = loc.maps.embed; $("locOpen").href = loc.maps.open; }
+}
+async function checkWater(loc) {
+  $("wSurfaceRow").hidden = true;
+  if (loc.lat == null) { $("locWater").textContent = ""; return; }
+  $("locWater").innerHTML = '<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Looking for rivers, canals and dams within 5 km...</span>';
+  try {
+    const { features } = await api(`/api/location/water?lat=${loc.lat}&lon=${loc.lon}`);
+    if (!features.length) { $("locWater").innerHTML = '<i class="bi bi-droplet"></i> No river, canal or dam found within about 5 km on OpenStreetMap (the map data can be incomplete).'; return; }
+    $("locWater").innerHTML = '<div class="fw-semibold"><i class="bi bi-droplet-fill text-primary"></i> Water nearby (OpenStreetMap, approximate):</div><ul class="mb-1">' +
+      features.map(f => `<li>${escapeHtml(f.kind)}: ${escapeHtml(f.name)} - about ${f.km} km</li>`).join("") + "</ul>";
+    $("wSurfaceRow").hidden = false;
+  } catch (e) { $("locWater").innerHTML = `<span class="text-muted">${escapeHtml(e.message)} You can still answer the questions below.</span>`; }
+}
+async function resolve(url) {
+  $("locInfo").innerHTML = '<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Finding your place...</span>';
+  try { const loc = await api(url); setLocation(loc); checkWater(loc); }
+  catch (e) { $("locInfo").innerHTML = `<span class="text-danger">${escapeHtml(e.message)}</span>`; }
+}
+$("locGps").onclick = async () => { try { const g = await requestGPS(); resolve(`/api/location/resolve?lat=${g.lat}&lon=${g.lon}`); } catch (e) { toast(e.message, "warning"); } };
+$("locFind").onclick = () => { const q = $("locPlace").value.trim(); if (q) resolve("/api/location/resolve?q=" + encodeURIComponent(q)); };
+$("locPlace").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("locFind").click(); } });
+$("locDistrict").onchange = () => { const d = $("locDistrict").value; if (d) resolve("/api/location/resolve?q=" + encodeURIComponent(d + ", Karnataka")); };
+
+const card = (c, big) => `<div class="border rounded-3 p-2 mb-2 ${big ? "border-success bg-light" : ""}">
+  <div class="d-flex justify-content-between flex-wrap gap-1"><strong>${escapeHtml(c.name)}</strong>
+    ${c.sow_now ? '<span class="badge text-bg-success">Good time to sow now</span>' : '<span class="badge text-bg-secondary">Not the sowing time now</span>'}</div>
+  <div class="small">${escapeHtml(c.why)}</div>
+  <div class="small text-muted">${escapeHtml(c.season)} - water need: ${c.water}. ${escapeHtml(c.tip)}</div>
+  ${(c.warnings || []).map(w => `<div class="small text-danger"><i class="bi bi-exclamation-triangle"></i> ${escapeHtml(w)}</div>`).join("")}
+  ${c.model_crop ? `<a class="small" href="/farm/calendar?crop=${c.model_crop}">Crop calendar</a>` : ""}</div>`;
+
+$("locGo").onclick = async () => {
+  const district = $("locDistrict").value || (PLACE && PLACE.district) || "";
+  if (!district && !(PLACE && PLACE.state && PLACE.state !== "Karnataka")) { toast("Use your location or choose your district first.", "warning"); return; }
+  $("locGo").disabled = true; setHTML("result", loadingHTML("Finding the best crops for your area..."));
+  try {
+    const r = await api("/api/crop/location", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      district, state: PLACE && PLACE.state, state_other: !district, soil: $("locSoil").value,
+      water: { well: $("wWell").checked, borewell: $("wBore").checked, surface: $("wSurface").checked } }) });
+    setHTML("result", `
+      <div class="text-muted small">${r.district ? escapeHtml(r.district) + " district" : escapeHtml(r.state || "Your area")} - ${escapeHtml(r.soil)} soil - ${escapeHtml(r.rainfall_class)} rainfall - ${r.has_water ? "irrigation water available" : "rain-fed"}</div>
+      ${r.priority.length ? `<h3 class="h5 fw-bold mt-2"><i class="bi bi-trophy-fill text-warning"></i> First priority: grown most around you</h3>${r.priority.map((c, i) => card(c, i === 0)).join("")}
+        <p class="small text-muted">Source: ${escapeHtml(r.source)}.</p>` : ""}
+      <h3 class="h5 fw-bold mt-3"><i class="bi bi-plus-circle text-success"></i> Other crops you can also grow</h3>
+      ${r.others.length ? r.others.map(c => card(c, false)).join("") : '<p class="text-muted">No other crops matched. Try adding your water source or soil type.</p>'}
+      ${r.notes.map(n => `<p class="small text-muted mb-1"><i class="bi bi-info-circle"></i> ${escapeHtml(n)}</p>`).join("")}`);
+  } catch (e) { setHTML("result", errorHTML(e.message)); }
+  finally { $("locGo").disabled = false; }
+};
+</script>
+{% endblock %}

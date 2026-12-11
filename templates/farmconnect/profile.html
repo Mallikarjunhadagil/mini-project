@@ -1,0 +1,27 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge, verified, avatar, product_image with context %}
+{% block title %}My profile{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4" style="max-width:760px">
+  <h1 class="h3 fw-bold mb-3">My profile</h1>
+  <form method="post" enctype="multipart/form-data" class="fc-card fc-card-pad row g-3">
+    <div class="col-12 d-flex gap-3 align-items-center">{{ avatar(user['name'], me.photo, 'lg') }}
+      <div class="flex-grow-1"><label class="form-label" for="pf_photo">Profile photo (JPG, PNG or WebP)</label><input class="form-control" id="pf_photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div></div>
+    <div class="col-md-6"><label class="form-label" for="pf_name">Your name</label><input class="form-control" id="pf_name" name="name" required maxlength="80" value="{{ me.name }}"></div>
+    <div class="col-md-6"><label class="form-label" for="pf_phone">Mobile number</label><input class="form-control" id="pf_phone" name="phone" inputmode="tel" value="{{ me.phone }}" placeholder="10-digit number"></div>
+    <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="pf_share" name="share_phone" {{ 'checked' if me.share_phone }}>
+      <label class="form-check-label" for="pf_share">Let people I deal with contact me on WhatsApp. Your number is shown only to signed-in users who have a request or order with you, never publicly.</label></div></div>
+    <div class="col-md-6"><label class="form-label" for="pf_district">District or city</label><select class="form-select" id="pf_district" name="district" required><option value="">Choose</option>{% for d in places %}<option {{ 'selected' if d == me.district }}>{{ d }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label" for="pf_village">Village / area</label><input class="form-control" id="pf_village" name="village" maxlength="80" value="{{ me.village }}"></div>
+    {% if can_switch %}<div class="col-md-6"><label class="form-label" for="pf_role">I am a</label><select class="form-select" id="pf_role" name="role"><option value="farmer" {{ 'selected' if me.role == 'farmer' }}>Farmer</option><option value="buyer" {{ 'selected' if me.role == 'buyer' }}>Business buyer</option></select></div>
+    {% else %}<input type="hidden" name="role" value="{{ me.role }}">{% endif %}
+    {% if me.role == 'buyer' or can_switch %}
+    <div class="col-md-6"><label class="form-label" for="pf_biz">Business name (buyers)</label><input class="form-control" id="pf_biz" name="business_name" maxlength="100" value="{{ me.business_name }}"></div>
+    <div class="col-md-6"><label class="form-label" for="pf_bt">Business type (buyers)</label><select class="form-select" id="pf_bt" name="business_type"><option value="">Choose</option>{% for b in business_types %}<option {{ 'selected' if b == me.business_type }}>{{ b }}</option>{% endfor %}</select></div>
+    {% else %}<input type="hidden" name="business_name" value="{{ me.business_name }}">{% endif %}
+    <div class="col-12"><label class="form-label" for="pf_bio">About you</label><textarea class="form-control" id="pf_bio" name="bio" rows="3" maxlength="400">{{ me.bio }}</textarea></div>
+    <div class="col-12 d-flex align-items-center gap-3 flex-wrap">{{ verified(me.verified) }}<span class="small fc-muted">The verified badge is given by an administrator after checking your details. You cannot set it yourself.</span></div>
+    <div class="col-12"><button class="fc-btn fc-btn-primary" type="submit">Save profile</button></div>
+  </form>
+</div>
+{% endblock %}

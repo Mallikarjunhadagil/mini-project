@@ -1,0 +1,71 @@
+{% macro badge(pair) %}<span class="fc-badge fc-badge-{{ pair[1] }}">{{ pair[0] }}</span>{% endmacro %}
+
+{% macro verified(flag, who='') %}
+  {% if flag %}<span class="fc-verified" title="Verified by a Farm Connect administrator"><i class="bi bi-patch-check-fill"></i> Verified{{ ' ' ~ who if who }}</span>
+  {% else %}<span class="fc-unverified">Not yet verified</span>{% endif %}
+{% endmacro %}
+
+{% macro avatar(person_name, photo_file, size='') %}
+  <span class="fc-avatar {{ size }}">{% if photo_file %}<img src="{{ url_for('fc.media', kind='profiles', filename=photo_file) }}" alt="{{ person_name }}" loading="lazy">{% else %}{{ initials(person_name) }}{% endif %}</span>
+{% endmacro %}
+
+{# A stored product photo, or a plain green tile with the category icon when the farmer has not added one. #}
+{% macro product_image(filename, name, category, cls='') %}
+  {% if filename %}<img src="{{ url_for('fc.media', kind='products', filename=filename) }}" alt="{{ name }}" loading="lazy" class="{{ cls }}">
+  {% else %}<div class="fallback" role="img" aria-label="{{ name }} (no photo added)"><i class="bi {{ FC_CATEGORIES.get(category, 'bi-box-seam') }}"></i></div>{% endif %}
+{% endmacro %}
+
+{# Landing-page photograph slot: shows the photo when it has been added, otherwise a plain fallback tile. #}
+{% macro photo_slot(slot, caption='', cls='') %}
+  {% set ph = photo(slot) %}
+  <figure class="fc-photo {{ cls }}" style="margin:0;height:100%">
+    {% if ph %}<img src="{{ ph.url }}" alt="{{ ph.alt }}" loading="lazy">{% else %}<div class="fc-photo-fallback" role="img" aria-label="{{ caption or slot }}"><i class="bi bi-image"></i></div>{% endif %}
+    {% if caption %}<figcaption>{{ caption }}</figcaption>{% endif %}
+  </figure>
+{% endmacro %}
+
+{% macro product_card(p, kg, distance=None, me=None) %}
+<article class="fc-card fc-pcard">
+  <a class="fc-pimg" href="{{ url_for('fc.product', pid=p.id) }}" aria-label="View {{ p.name }}">
+    {{ product_image(p.image, p.name, p.category) }}
+    <span class="tl">
+      <span class="fc-chip">Grade {{ p.grade }}</span>
+      {% if p.farmer_verified %}<span class="fc-chip" style="color:#1f7a45"><i class="bi bi-patch-check-fill"></i> Verified</span>{% endif %}
+      {% if p.is_demo %}<span class="fc-chip demo">DEMO</span>{% endif %}
+    </span>
+  </a>
+  <div class="fc-pbody">
+    <h3 class="fc-pname"><a href="{{ url_for('fc.product', pid=p.id) }}">{{ p.name }}</a></h3>
+    <div class="fc-pmeta"><i class="bi bi-person"></i> {{ p.farmer_name }}</div>
+    <div class="fc-pmeta"><i class="bi bi-geo-alt"></i> {{ p.village ~ ', ' if p.village }}{{ p.district }}{% if distance is not none %} &middot; about {{ distance }} km away{% endif %}</div>
+    <div class="fc-price fc-num">{{ inr(p.price) }}<small> / kg</small></div>
+    <dl class="fc-facts">
+      <div><dt>Available</dt><dd class="fc-num">{{ fmt_qty(kg) }}</dd></div>
+      <div><dt>Min. order</dt><dd class="fc-num">{{ '%g'|format(p.min_order) }} kg</dd></div>
+      <div><dt>Harvested</dt><dd>{{ p.harvest_date or 'Not stated' }}</dd></div>
+      <div><dt>Quality</dt><dd>Grade {{ p.grade }}</dd></div>
+    </dl>
+    <div class="fc-pactions">
+      <a class="fc-btn fc-btn-outline fc-btn-sm" href="{{ url_for('fc.product', pid=p.id) }}">View Details</a>
+      {% if me and me['role'] == 'buyer' %}
+        <form method="post" action="{{ url_for('fc.start_chat') }}"><input type="hidden" name="product_id" value="{{ p.id }}">
+          <button class="fc-btn fc-btn-primary fc-btn-sm fc-btn-block" type="submit">Contact Farmer</button></form>
+      {% elif me %}
+        <a class="fc-btn fc-btn-primary fc-btn-sm" href="{{ url_for('fc.product', pid=p.id) }}#contact">Contact Farmer</a>
+      {% else %}
+        <a class="fc-btn fc-btn-primary fc-btn-sm" href="{{ url_for('login', next=url_for('fc.product', pid=p.id)) }}">Contact Farmer</a>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro pagination(page, pages, qs) %}
+  {% if pages > 1 %}
+  <nav class="d-flex justify-content-center gap-2 mt-4" aria-label="Pages">
+    {% if page > 1 %}<a class="fc-chipbtn" href="{{ url_for('fc.marketplace', page=page-1, **qs) }}">&larr; Previous</a>{% endif %}
+    <span class="fc-chipbtn active">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="fc-chipbtn" href="{{ url_for('fc.marketplace', page=page+1, **qs) }}">Next &rarr;</a>{% endif %}
+  </nav>
+  {% endif %}
+{% endmacro %}

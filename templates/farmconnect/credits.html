@@ -1,0 +1,10 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Photo credits{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4" style="max-width:760px">
+  <h1 class="h3 fw-bold mb-3">Photo credits</h1>
+  {% if credits %}<ul class="list-unstyled">{% for c in credits %}<li class="mb-2">{{ slots.get(c.slot, ('', ''))[0] or c.slot }}: photo by {% if c.credit_url %}<a href="{{ c.credit_url }}" rel="noopener" target="_blank">{{ c.credit }}</a>{% else %}{{ c.credit }}{% endif %}{% if c.source %} on {{ c.source }}{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="fc-muted">No stock photographs are installed yet. Run <code>python tools/fetch_photos.py</code> to add royalty-free farm photographs; the credits then appear here.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Error{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-5 text-center"><h1 class="display-5 fw-bold">{{ code }}</h1><p class="fc-muted">{{ message }}</p>{% if user %}<a class="fc-btn fc-btn-primary" href="{{ url_for('fc.dashboard') }}">Go to my dashboard</a>{% endif %} <a class="fc-btn fc-btn-outline" href="{{ url_for('fc.landing') }}">Back to Farm Connect</a> <a class="fc-btn fc-btn-outline" href="{{ url_for('welcome') }}">Back to Home</a></div>
+{% endblock %}

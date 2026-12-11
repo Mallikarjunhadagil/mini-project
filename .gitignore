@@ -1,0 +1,27 @@
+# secrets and private files - NEVER commit these
+.env
+.env.*
+!.env.example
+.secret_key
+*.pem
+*.key
+
+# local data (your real records stay on your PC / the server, not in GitHub)
+farm.db
+*.db
+*.sqlite3
+uploads/*
+!uploads/.gitkeep
+
+# python / tools
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+*.zip
+cloudflared.exe
+
+# Large training datasets
+data/plantvillage/
+data/new_plant_diseases/

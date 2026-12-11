@@ -1,0 +1,17 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Orders{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4">
+  <h1 class="h3 fw-bold mb-3">Orders</h1>
+  <div class="fc-card fc-card-pad">
+  {% if rows %}<div class="fc-scroll"><table class="fc-table"><thead><tr><th>#</th><th>Product</th><th>{{ 'Buyer' if user['role'] == 'farmer' else 'Farmer' }}</th><th>Quantity</th><th>Price</th><th>Total</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>
+    {% for o in rows %}<tr><td>{{ o.id }}</td><td>{{ o.product_name }}</td><td>{{ (o.business_name or o.buyer_name) if user['role'] == 'farmer' else o.farmer_name }}</td>
+      <td class="fc-num">{{ fmt_qty(o.quantity) }}</td><td class="fc-num">{{ inr(o.price) }}/kg</td><td class="fc-num">{{ inr(o.quantity * o.price) }}</td>
+      <td>{{ bdg(badges[o.status]) }}</td><td class="small">{{ o.created_at[:10] }}</td>
+      <td><a class="fc-btn fc-btn-outline fc-btn-sm" href="{{ url_for('fc.order_detail', oid=o.id) }}">Open</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="fc-empty"><i class="bi bi-box-seam"></i>No orders yet. An order is created when a buyer confirms an accepted request.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

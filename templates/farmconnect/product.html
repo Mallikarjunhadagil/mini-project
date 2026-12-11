@@ -1,0 +1,113 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import verified, avatar, badge with context %}
+{% block title %}{{ p.name }} from {{ p.farmer_name }}{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4">
+  <nav aria-label="breadcrumb" class="small mb-3"><a href="{{ url_for('fc.marketplace') }}">Marketplace</a> &rsaquo; <a href="{{ url_for('fc.marketplace', category=p.category) }}">{{ p.category }}</a> &rsaquo; {{ p.name }}</nav>
+  {% if p.status != 'active' %}<div class="alert alert-warning">This listing is <strong>{{ PRODUCT_BADGES[p.status][0]|lower }}</strong> and only you can see it.</div>{% endif %}
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="fc-gallery-main" id="galleryMain">
+        {% if images %}<img id="galleryImg" src="{{ url_for('fc.media', kind='products', filename=images[0].filename) }}" alt="{{ p.name }}">
+        {% else %}<div class="fc-photo-fallback" role="img" aria-label="No photo added"><i class="bi {{ category_icon }}"></i></div>{% endif %}
+      </div>
+      {% if images|length > 1 %}
+      <div class="fc-thumbs" role="group" aria-label="More photos">
+        {% for im in images %}<button type="button" class="{{ 'on' if loop.first }}" data-src="{{ url_for('fc.media', kind='products', filename=im.filename) }}" aria-label="Photo {{ loop.index }}"><img src="{{ url_for('fc.media', kind='products', filename=im.filename) }}" alt="" loading="lazy"></button>{% endfor %}
+      </div>{% endif %}
+      <div class="fc-card fc-card-pad mt-4">
+        <h2 class="fc-card-title"><i class="bi bi-card-text"></i> About this product</h2>
+        <p class="mb-0" style="white-space:pre-line">{{ p.description or 'The farmer has not added a description yet.' }}</p>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="fc-card fc-card-pad">
+        <div class="fc-badge-row mb-2"><span class="fc-badge fc-badge-ok">{{ p.category }}</span>{% if p.is_demo %}<span class="fc-badge fc-badge-warn">DEMO</span>{% endif %}</div>
+        <h1 class="h3 fw-bold mb-1">{{ p.name }}</h1>
+        <div class="fc-price fc-num my-2" style="font-size:2rem">{{ inr(p.price) }}<small> per kg</small></div>
+        <dl class="fc-spec mb-3">
+          <div><dt>Available</dt><dd class="fc-num">{{ fmt_qty(stock) }}</dd></div>
+          {% if p.sold_qty %}<div><dt>Sold so far</dt><dd class="fc-num">{{ fmt_qty(p.sold_qty) }}</dd></div>{% endif %}
+          <div><dt>Minimum order</dt><dd class="fc-num">{{ '%g'|format(p.min_order) }} kg</dd></div>
+          <div><dt>Harvest date</dt><dd>{{ p.harvest_date or 'Not stated' }}</dd></div>
+          <div><dt>Quality</dt><dd>Grade {{ p.grade }}</dd></div>
+          <div style="grid-column:1/-1"><dt>Farm location</dt><dd>{{ p.village ~ ', ' if p.village }}{{ p.district }}</dd></div>
+        </dl>
+        <div class="small fc-muted mb-3">{{ FC_GRADES[p.grade] }}</div>
+
+        <div id="contact" class="d-grid gap-2">
+          {% if mine %}
+            <a class="fc-btn fc-btn-primary" href="{{ url_for('fc.product_edit', pid=p.id) }}"><i class="bi bi-pencil"></i> Edit this listing</a>
+          {% elif p.status == 'active' %}
+            {% if not user %}
+              <a class="fc-btn fc-btn-primary" href="{{ url_for('login', next=request.path) }}"><i class="bi bi-box-arrow-in-right"></i> Log in to buy or contact</a>
+              <a class="fc-btn fc-btn-outline" href="{{ url_for('fc.join', role='buyer') }}">Register as a Business Buyer</a>
+            {% elif user['role'] == 'buyer' %}
+              {% if open_request %}
+                <a class="fc-btn fc-btn-primary" href="{{ url_for('fc.request_detail', rid=open_request.id) }}"><i class="bi bi-receipt"></i> View your open request</a>
+              {% else %}
+                <button class="fc-btn fc-btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#requestModal"><i class="bi bi-send"></i> Send Purchase Request</button>
+              {% endif %}
+              <form method="post" action="{{ url_for('fc.start_chat') }}" class="d-grid"><input type="hidden" name="product_id" value="{{ p.id }}">
+                <button class="fc-btn fc-btn-outline" type="submit"><i class="bi bi-chat-dots"></i> Chat With Farmer</button></form>
+              {% if wa %}<a class="fc-btn fc-btn-whatsapp" href="{{ wa }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Contact Through WhatsApp</a>
+              {% else %}<div class="small fc-muted"><i class="bi bi-whatsapp"></i> This farmer has not chosen to share a WhatsApp number. Use chat instead.</div>{% endif %}
+            {% else %}
+              <div class="alert alert-info mb-0 small">You are signed in as a farmer. Only business buyers can send purchase requests.</div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="fc-card fc-card-pad mt-3">
+        <h2 class="fc-card-title"><i class="bi bi-person-badge"></i> About the farmer</h2>
+        <div class="d-flex gap-3 align-items-center">
+          {{ avatar(p.farmer_name, p.farmer_photo, 'lg') }}
+          <div>
+            <a class="fw-bold fs-5" href="{{ url_for('fc.farmer_profile', uid=p.farmer_id) }}" style="text-decoration:none">{{ p.farmer_name }}</a>
+            <div class="fc-muted small">{{ p.farm_name if p.farm_name }}{{ ' &middot; ' | safe if p.farm_name and p.farmer_district }}{{ p.farmer_district }}</div>
+            <div>{{ verified(p.farmer_verified) }}</div>
+          </div>
+        </div>
+        <dl class="fc-spec mt-3 mb-0">
+          <div><dt>Active listings</dt><dd class="fc-num">{{ stats.listings }}</dd></div>
+          <div><dt>Orders completed</dt><dd class="fc-num">{{ stats.completed }}</dd></div>
+          <div><dt>On Farm Connect since</dt><dd>{{ p.farmer_since[:7] }}</dd></div>
+        </dl>
+        {% if p.farmer_bio %}<p class="small mt-3 mb-0">{{ p.farmer_bio }}</p>{% endif %}
+      </div>
+
+      {% if user and not mine %}
+      <div class="text-end mt-2"><button class="btn btn-link btn-sm text-muted" type="button" data-bs-toggle="modal" data-bs-target="#reportModal"><i class="bi bi-flag"></i> Report this listing</button></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if user and user['role'] == 'buyer' and not mine and not open_request and p.status == 'active' %}
+<div class="modal fade" id="requestModal" tabindex="-1" aria-labelledby="requestTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="{{ url_for('fc.request_send', pid=p.id) }}">
+    <div class="modal-header"><h2 class="modal-title h5" id="requestTitle">Send purchase request</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-6"><label class="form-label" for="rq_qty">Quantity (kg) *</label><input class="form-control" id="rq_qty" name="quantity" inputmode="decimal" required value="{{ '%g'|format(p.min_order) }}"><div class="fc-help">Min {{ '%g'|format(p.min_order) }} kg, up to {{ fmt_qty(stock) }}</div></div>
+      <div class="col-6"><label class="form-label" for="rq_price">Your price (&#8377;/kg) *</label><input class="form-control" id="rq_price" name="price" inputmode="decimal" required value="{{ '%g'|format(p.price) }}"><div class="fc-help">Asking price: {{ inr(p.price) }}</div></div>
+      <div class="col-6"><label class="form-label" for="rq_method">Pickup or delivery</label><select class="form-select" id="rq_method" name="delivery_method">{% for k, v in delivery.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label" for="rq_date">Needed by</label><input class="form-control" type="date" id="rq_date" name="needed_by" min="{{ today }}"></div>
+      <div class="col-12"><label class="form-label" for="rq_note">Message to the farmer (optional)</label><textarea class="form-control" id="rq_note" name="note" rows="2" maxlength="500"></textarea></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="fc-btn fc-btn-outline" data-bs-dismiss="modal">Cancel</button><button class="fc-btn fc-btn-primary" type="submit">Send request</button></div>
+  </form></div></div></div>
+{% endif %}
+{% if user and not mine %}
+<div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="{{ url_for('fc.product_report', pid=p.id) }}">
+    <div class="modal-header"><h2 class="modal-title h5" id="reportTitle">Report this listing</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body vstack gap-3">
+      <div><label class="form-label" for="rp_reason">Reason</label><select class="form-select" id="rp_reason" name="reason" required><option value="">Choose...</option>{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select></div>
+      <div><label class="form-label" for="rp_details">Details (optional)</label><textarea class="form-control" id="rp_details" name="details" rows="3" maxlength="500"></textarea></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="fc-btn fc-btn-outline" data-bs-dismiss="modal">Cancel</button><button class="fc-btn fc-btn-danger" type="submit">Submit report</button></div>
+  </form></div></div></div>
+{% endif %}
+{% endblock %}

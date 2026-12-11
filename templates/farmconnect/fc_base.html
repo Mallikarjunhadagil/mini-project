@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{% block fc_title %}Farm Connect{% endblock %} - Smart Farming Assistant{% endblock %}
+{% block head %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/farmconnect.css') }}" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<div class="fc-body fc-embedded">
+{% if fc_demo_present() %}
+  <div class="fc-demo-banner"><i class="bi bi-info-circle"></i> <strong>Demo data is loaded.</strong> Items marked DEMO are sample records, not real farmers or buyers. Remove them with <code>python tools/seed_demo.py --remove</code>.</div>
+{% endif %}
+<header class="fc-nav fc-subnav" id="fcNav">
+  <a class="fc-brand" href="{{ url_for('fc.landing') }}"><span class="mark"><i class="bi bi-shop"></i></span> Farm Connect</a>
+  <nav class="fc-links" aria-label="Main">
+      <a class="fc-link {{ 'active' if fc_active == 'market' }}" href="{{ url_for('fc.marketplace') }}">Marketplace</a>
+      {% if user %}
+        {% set c = fc_counts() %}
+        <a class="fc-link {{ 'active' if fc_active == 'dash' }}" href="{{ url_for('fc.dashboard') }}">Dashboard</a>
+        <a class="fc-link {{ 'active' if fc_active == 'requests' }}" href="{{ url_for('fc.requests_list') }}">Requests</a>
+        <a class="fc-link {{ 'active' if fc_active == 'orders' }}" href="{{ url_for('fc.orders_list') }}">Orders</a>
+        <a class="fc-link {{ 'active' if fc_active == 'messages' }}" href="{{ url_for('fc.messages') }}">Messages{% if c.messages %}<span class="fc-dot" id="msgDot">{{ c.messages }}</span>{% else %}<span class="fc-dot" id="msgDot" hidden></span>{% endif %}</a>
+        {% if fc_is_admin() %}<a class="fc-link" href="{{ url_for('fc.admin') }}">Admin</a>{% endif %}
+      {% else %}
+        <a class="fc-link" href="{{ url_for('fc.landing') }}#how">How it works</a>
+      {% endif %}
+    </nav>
+  <div class="fc-nav-tools">
+  {% if user %}
+    {% set c = fc_counts() %}
+    <a class="fc-link" href="{{ url_for('fc.notifications') }}" title="Notifications" aria-label="Notifications"><i class="bi bi-bell"></i>{% if c.notifications %}<span class="fc-dot" id="notifDot">{{ c.notifications }}</span>{% else %}<span class="fc-dot" id="notifDot" hidden>0</span>{% endif %}</a>
+    <a class="fc-link" href="{{ url_for('fc.profile') }}"><i class="bi bi-person-circle"></i> Profile</a>
+  {% else %}
+    <a class="fc-btn fc-btn-outline fc-btn-sm" href="{{ url_for('login', next=request.path) }}">Log in</a>
+    <a class="fc-btn fc-btn-primary fc-btn-sm" href="{{ url_for('fc.join', role='farmer') }}">Join as a Farmer</a>
+  {% endif %}
+  </div>
+</header>
+<div class="fc-main">{% block fc_content %}{% endblock %}</div>
+<footer class="fc-subfoot small fc-muted">Deals are agreed directly between farmer and buyer; Farm Connect does not handle payments. &middot; <a href="{{ url_for('fc.photo_credits') }}">Photo credits</a></footer>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if fc_realtime %}<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js"></script>{% endif %}
+<script>window.FC = { realtime: {{ 'true' if fc_realtime else 'false' }}, signedIn: {{ 'true' if user else 'false' }} };</script>
+<script src="{{ url_for('static', filename='js/farmconnect.js') }}"></script>
+{% block fc_scripts %}{% endblock %}
+{% endblock %}

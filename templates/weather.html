@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Weather Forecast - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1><i class="bi bi-cloud-sun text-success"></i> Weather Forecast</h1>
+  <p>Current conditions and a 5-day forecast for your farm.</p>
+</div>
+
+<div class="card-sfa mb-4"><div class="card-body-sfa">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-auto">
+      <button class="btn btn-green w-100" id="gpsBtn"><i class="bi bi-crosshair"></i> Use My Current Location</button>
+    </div>
+    <div class="col-12 col-md">
+      <form class="d-flex gap-2" id="searchForm">
+        <input class="form-control" id="placeInput" placeholder="Search village, city or district (e.g. Mandya, Karnataka)" required>
+        <button class="btn btn-outline-green" type="submit"><i class="bi bi-search"></i> Search</button>
+      </form>
+    </div>
+  </div>
+  <div class="form-text mt-2">Your location is only requested when you press the button. If you deny permission, type a place name instead.</div>
+</div></div>
+
+<div id="banner"></div>
+<div id="result"><p class="text-muted">Select a location to see the forecast.</p></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastW = null;
+function render(w) {
+  lastW = w;
+  const c = w.current;
+  setHTML("banner", w.mode === "demo"
+    ? modeBanner("demo", "<strong>Demonstration mode:</strong> " + escapeHtml(w.source) + ". Remove DEMO_MODE from your .env file to see real weather.")
+    : modeBanner("live", `Live data from ${escapeHtml(w.source)}, updated ${fmtTime(w.updated_at)}.`));
+
+  const days = w.daily.map(d => `
+    <div class="col-6 col-md-4 col-xl"><div class="card-sfa forecast-day h-100">
+      <div class="d">${fmtDay(d.date)}</div>
+      <div class="wx-icon">${wxIcon(d.icon)}</div>
+      <div class="t">${Math.round(d.temp_max)}° <small>/ ${Math.round(d.temp_min)}°</small></div>
+      <div class="m">${escapeHtml(d.condition)}</div>
+      <hr class="my-2">
+      <div class="m"><i class="bi bi-droplet"></i> ${d.humidity}% humidity</div>
+      <div class="m"><i class="bi bi-cloud-rain"></i> ${d.rain_mm} mm (${d.rain_prob}%)</div>
+      <div class="m"><i class="bi bi-wind"></i> ${d.wind_kmh} km/h</div>
+    </div></div>`).join("");
+
+  setHTML("result", `
+    <div class="card-sfa mb-4"><div class="card-body-sfa">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <span class="wx-icon wx-lg">${wxIcon(c.icon)}</span>
+        <div>
+          <div class="text-muted"><i class="bi bi-geo-alt-fill"></i> ${escapeHtml(w.location.name)}</div>
+          <div style="font-size:2.4rem;font-weight:750;line-height:1.05">${c.temperature}°C</div>
+          <div class="text-muted">${escapeHtml(c.condition)} - feels like ${c.feels_like}°C</div>
+        </div>
+        <div class="ms-md-auto row g-3" style="min-width:min(100%,420px)">
+          <div class="col-6"><div class="stat"><div class="ico"><i class="bi bi-droplet-half"></i></div><div><div class="val">${c.humidity}%</div><div class="lbl">Humidity</div></div></div></div>
+          <div class="col-6"><div class="stat"><div class="ico"><i class="bi bi-wind"></i></div><div><div class="val">${c.wind_kmh} km/h</div><div class="lbl">Wind</div></div></div></div>
+          <div class="col-6"><div class="stat"><div class="ico"><i class="bi bi-cloud-rain"></i></div><div><div class="val">${c.rain_prob}%</div><div class="lbl">Rain chance today</div></div></div></div>
+          <div class="col-6"><div class="stat"><div class="ico"><i class="bi bi-moisture"></i></div><div><div class="val">${c.rain_mm} mm</div><div class="lbl">Recent rain</div></div></div></div>
+        </div>
+      </div>
+    </div></div>
+
+    <h2 class="h5 fw-bold mb-3">5-day forecast</h2>
+    <div class="row g-3 mb-4">${days}</div>
+
+    <h2 class="h5 fw-bold mb-3">Farming alerts</h2>
+    ${alertsHTML(w.alerts)}
+    <div class="row g-3 mt-2">
+      <div class="col-12 col-lg-6"><div class="card-sfa h-100"><div class="card-body-sfa"><div class="card-title mb-2">Temperature (°C)</div>
+        <div class="chart-box"><canvas id="tempChart"></canvas></div></div></div></div>
+      <div class="col-12 col-lg-6"><div class="card-sfa h-100"><div class="card-body-sfa"><div class="card-title mb-2">Expected rain (mm)</div>
+        <div class="chart-box"><canvas id="rainChart"></canvas></div></div></div></div>
+    </div>
+  `);
+
+  // Two separate charts: temperature and rainfall use different units, so they never share an axis.
+  const labels = w.daily.map(d => fmtDay(d.date));
+  const base = { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false } };
+  charts.forEach(c => c.destroy());
+  charts = [
+    new Chart(document.getElementById("tempChart"), { type: "line",
+      data: { labels, datasets: [
+        { label: tr("Highest"), data: w.daily.map(d => d.temp_max), borderColor: CHART_COLORS.orange, backgroundColor: CHART_COLORS.orange, tension: .3, borderWidth: 2, pointRadius: 4 },
+        { label: tr("Lowest"), data: w.daily.map(d => d.temp_min), borderColor: CHART_COLORS.aqua, backgroundColor: CHART_COLORS.aqua, tension: .3, borderWidth: 2, pointRadius: 4 } ] },
+      options: { ...base, plugins: { legend: { position: "bottom" } } } }),
+    new Chart(document.getElementById("rainChart"), { type: "bar",
+      data: { labels, datasets: [{ label: tr("Rain (mm)"), data: w.daily.map(d => d.rain_mm), backgroundColor: CHART_COLORS.blue, borderRadius: 4, maxBarThickness: 36 }] },
+      options: { ...base, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } }),
+  ];
+}
+let charts = [];
+
+async function load(params) {
+  setHTML("banner", "");
+  setHTML("result", loadingHTML("Fetching weather..."));
+  try {
+    const w = await fetchWeather(params);
+    if (w.location.lat != null) saveLocation({ lat: w.location.lat, lon: w.location.lon, name: w.location.name });
+    render(w);
+  } catch (e) {
+    setHTML("result", errorHTML(e.message));
+  }
+}
+
+document.getElementById("gpsBtn").addEventListener("click", async () => {
+  setHTML("result", loadingHTML("Waiting for location permission..."));
+  try { load(await requestGPS()); }
+  catch (e) { setHTML("result", errorHTML(e.message)); document.getElementById("placeInput").focus(); }
+});
+document.getElementById("searchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  load({ q: document.getElementById("placeInput").value.trim() });
+});
+
+onLang(() => { if (lastW) render(lastW); });
+const saved = getSavedLocation();
+if (saved) { load({ lat: saved.lat, lon: saved.lon }); }
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+<svg class="scene" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="dwSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050907"/><stop offset=".45" stop-color="#10261a"/><stop offset=".72" stop-color="#6a4a1e"/><stop offset="1" stop-color="#e59a2f"/></linearGradient>
+    <radialGradient id="dwSun" cx="1150" cy="470" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset=".25" stop-color="#ffc861" stop-opacity=".55"/><stop offset="1" stop-color="#ffc861" stop-opacity="0"/></radialGradient>
+    <linearGradient id="dwField" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27401f"/><stop offset="1" stop-color="#0a130b"/></linearGradient>
+  </defs>
+  <rect width="1600" height="760" fill="url(#dwSky)"/>
+  <circle cx="1150" cy="470" r="420" fill="url(#dwSun)"/>
+  <circle cx="1150" cy="468" r="46" fill="#fff3c9"/>
+  <g fill="#fff" opacity=".5"><circle cx="210" cy="90" r="1.5"/><circle cx="520" cy="60" r="1.2"/><circle cx="760" cy="130" r="1.4"/><circle cx="980" cy="70" r="1.1"/><circle cx="1320" cy="110" r="1.5"/><circle cx="1480" cy="60" r="1.2"/><circle cx="360" cy="170" r="1"/></g>
+  <path d="M0 500 C200 440 360 470 560 430 S 900 440 1100 470 S 1450 430 1600 460 V 760 H0Z" fill="#1c3822" opacity=".85"/>
+  <path d="M0 540 C260 490 420 540 700 500 S 1180 520 1380 490 S 1520 500 1600 510 V 760 H0Z" fill="#14291a"/>
+  <path d="M0 585 C300 545 520 590 820 560 S 1300 570 1600 548 V 760 H0Z" fill="url(#dwField)"/>
+  <g stroke="#f2b83a" stroke-opacity=".22" stroke-width="2" fill="none">
+    {% for i in range(-14, 15) %}<line x1="{{ 1150 + i * 5 }}" y1="575" x2="{{ 800 + i * 150 }}" y2="760"/>{% endfor %}
+  </g>
+  <g fill="#050a06" opacity=".92"><path d="M1330 520 q4 -60 10 -2 q-8 -14 -10 2Z"/><rect x="1337" y="505" width="3" height="40"/><path d="M60 560 h60 v-26 l-30 -22 -30 22Z"/></g>
+</svg>

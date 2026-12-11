@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ label }} Login / Register - Farm Assistant</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/welcome.css') }}" rel="stylesheet">
+</head>
+<body class="w">
+  <header class="w-top">
+    <a class="w-brand" href="{{ url_for('welcome') }}"><i class="bi bi-flower2"></i> Farm Assistant</a>
+    <span></span>
+    <div class="lang-switch" role="group" aria-label="Language / ಭಾಷೆ"><button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">English</button><button type="button" class="lang-btn" data-lang-btn="kn" aria-pressed="false">ಕನ್ನಡ</button></div>
+  </header>
+  {% include "_flash_w.html" %}
+  <div class="a-back-wrap"><a class="a-back" href="{{ url_for('welcome') }}"><i class="bi bi-arrow-left"></i> Back to Home</a></div>
+  <main class="a-wrap">
+    <aside class="a-side">
+      <h2>{{ 'Farmer' if role == 'farmer' else 'Business Buyer' }}</h2>
+      <p>{% if role == 'farmer' %}Crop recommendation, plant disease detection, weather, market prices and a direct line to buyers.{% else %}Find fresh produce near you and buy straight from farmers - no middlemen.{% endif %}</p>
+    </aside>
+    <section class="a-form">
+      {% if logged_role %}
+        <div class="w-alert info">You are already signed in as a {{ 'Business Buyer' if logged_role == 'buyer' else 'Farmer' }}.
+          <a href="{{ url_for('fc.dashboard_buyer') if logged_role == 'buyer' else url_for('home') }}">Go to your dashboard</a> or <a href="{{ url_for('logout') }}">log out</a> to switch accounts.</div>
+      {% endif %}
+      <div class="a-tabs" role="tablist">
+        <button type="button" role="tab" id="tabLogin" aria-selected="{{ 'true' if tab == 'login' else 'false' }}">Log in</button>
+        <button type="button" role="tab" id="tabReg" aria-selected="{{ 'true' if tab == 'register' else 'false' }}">{{ 'Create account' if role == 'farmer' else 'Create business account' }}</button>
+      </div>
+
+      <form method="post" action="{{ url_for(role + '_login', next=next_url) if next_url else url_for(role + '_login') }}" id="loginForm" {{ 'hidden' if tab != 'login' }} data-busy="Logging in…">
+        <div class="full"><label for="l_email">Email</label><input id="l_email" name="email" type="email" required autocomplete="email" value="{{ form.get('email','') if tab == 'login' }}"></div>
+        <div class="full"><label for="l_pw">Password</label><input id="l_pw" name="password" type="password" required autocomplete="current-password"></div>
+        <div class="full"><button class="w-btn" style="width:100%" type="submit">{{ 'Farmer Login' if role == 'farmer' else 'Business Login' }}</button></div>
+        <p class="full hint" style="text-align:center"><a href="{{ url_for('acct.forgot') }}">Forgot password?</a></p>
+        <p class="full hint" style="text-align:center">New here? <a href="#" data-show="register">Create an account</a></p>
+      </form>
+
+      <form method="post" action="{{ url_for(role + '_register') }}" id="regForm" {{ 'hidden' if tab != 'register' }} data-busy="Creating account…">
+        {% set r = form if tab == 'register' else {} %}
+        {% if role == 'buyer' %}
+        <div class="full"><label for="r_bn">Business name</label><input id="r_bn" name="business_name" required maxlength="100" value="{{ r.get('business_name','') }}"></div>
+        <div><label for="r_name">Owner name</label><input id="r_name" name="name" required maxlength="80" autocomplete="name" value="{{ r.get('name','') }}"></div>
+        <div><label for="r_bt">Business type</label>
+          <select id="r_bt" name="business_type" required><option value="">Select…</option>
+            {% for t in business_types %}<option {{ 'selected' if r.get('business_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+        {% else %}
+        <div class="full"><label for="r_name">Full name</label><input id="r_name" name="name" required maxlength="80" autocomplete="name" value="{{ r.get('name','') }}"></div>
+        {% endif %}
+        <div><label for="r_email">Email</label><input id="r_email" name="email" type="email" required autocomplete="email" value="{{ r.get('email','') }}"></div>
+        <div><label for="r_phone">Phone</label><input id="r_phone" name="phone" type="tel" required inputmode="numeric" placeholder="10-digit mobile" value="{{ r.get('phone','') }}"></div>
+        {% if role == 'buyer' %}
+        <div class="full"><label for="r_loc">Business location</label>
+          <select id="r_loc" name="business_location" required><option value="">Select district / city…</option>
+            {% for p in places %}<option {{ 'selected' if r.get('business_location') == p }}>{{ p }}</option>{% endfor %}</select></div>
+        {% endif %}
+        <div><label for="r_pw">Password</label><input id="r_pw" name="password" type="password" minlength="8" required autocomplete="new-password"><div class="hint">At least 8 characters, with a letter and a number</div></div>
+        <div><label for="r_pw2">Confirm password</label><input id="r_pw2" name="confirm_password" type="password" minlength="8" required autocomplete="new-password"></div>
+        <div class="full"><button class="w-btn" style="width:100%" type="submit">{{ 'Create farmer account' if role == 'farmer' else 'Create business account' }}</button></div>
+        <p class="full hint" style="text-align:center">Already registered? <a href="#" data-show="login">Log in</a></p>
+      </form>
+      <p class="hint" style="margin-top:18px;text-align:center">Looking for the other side? <a href="{{ url_for('buyer_auth' if role == 'farmer' else 'farmer_auth') }}">{{ 'Business Buyer login' if role == 'farmer' else 'Farmer login' }}</a></p>
+    </section>
+  </main>
+  <script>
+  (function(){
+    var L=document.getElementById('loginForm'),R=document.getElementById('regForm'),tl=document.getElementById('tabLogin'),tr=document.getElementById('tabReg');
+    function show(w){var reg=w==='register';L.hidden=reg;R.hidden=!reg;tl.setAttribute('aria-selected',!reg);tr.setAttribute('aria-selected',reg);}
+    tl.onclick=function(){show('login')};tr.onclick=function(){show('register')};
+    document.querySelectorAll('[data-show]').forEach(function(a){a.onclick=function(e){e.preventDefault();show(a.dataset.show)}});
+    [L,R].forEach(function(f){f.addEventListener('submit',function(e){
+      if(f===R&&R.password.value!==R.confirm_password.value){e.preventDefault();alert('The two passwords do not match.');return;}
+      var b=f.querySelector('button[type=submit]');b.disabled=true;b.textContent=f.dataset.busy;});});
+  })();
+  </script>
+  <script src="{{ url_for('static', filename='js/i18n_kn.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+</body>
+</html>

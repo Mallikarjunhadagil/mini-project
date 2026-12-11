@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Milk Estimator - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% set f = form %}
+<ul class="nav nav-pills mb-3 gap-1"><li class="nav-item"><a class="nav-link" href="{{ url_for('ft.yield_page') }}">Crops</a></li>
+  <li class="nav-item"><a class="nav-link active" href="{{ url_for('ft.milk_estimate_page') }}">Milk (dairy)</a></li></ul>
+<div class="page-head"><h1><i class="bi bi-droplet-half text-success"></i> Milk Production &amp; Income Estimator</h1>
+  <p>Tell us about your animals and the price you get. We estimate the milk and the money. Record real daily milk on the <a href="{{ url_for('ft.dairy_page') }}">Dairy page</a>.</p></div>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="row g-3"><div class="col-12 col-lg-5"><div class="card-sfa"><div class="card-body-sfa">
+  <form method="post" class="row g-3">
+    <div class="col-6"><label class="form-label" for="animals">Animals in milk</label><input class="form-control" id="animals" name="animals" type="number" min="1" max="1000" required value="{{ f.get('animals','') }}"></div>
+    <div class="col-6"><label class="form-label" for="litres">Litres per animal per day</label><input class="form-control" id="litres" name="litres" type="number" step="any" min="0.1" required value="{{ f.get('litres','') }}"></div>
+    <div class="col-12"><div class="form-text">Typical (approximate): {% for t, r in types.items() %}{{ t }} {{ r[0] }}-{{ r[1] }} L{{ ', ' if not loop.last }}{% endfor %}. Use your own real average.</div></div>
+    <div class="col-6"><label class="form-label" for="days">Milking days per year</label><input class="form-control" id="days" name="days" type="number" min="30" max="366" required value="{{ f.get('days','300') }}"><div class="form-text">About 300 for most cows.</div></div>
+    <div class="col-6"><label class="form-label" for="fat">Fat % of your milk</label><input class="form-control" id="fat" name="fat" type="number" step="any" min="0.1" max="12" value="{{ f.get('fat','') }}"></div>
+    <div class="col-12"><label class="form-label">How does your dairy pay?</label>
+      <div class="form-check"><input class="form-check-input" type="radio" name="price_mode" id="pm1" value="litre" {{ 'checked' if f.get('price_mode','litre') == 'litre' }}><label class="form-check-label" for="pm1">A fixed Rs per litre</label></div>
+      <div class="form-check"><input class="form-check-input" type="radio" name="price_mode" id="pm2" value="fat" {{ 'checked' if f.get('price_mode') == 'fat' }}><label class="form-check-label" for="pm2">Rs per litre for each 1% fat (price x fat)</label></div></div>
+    <div class="col-12"><label class="form-label" for="price">Price (Rs)</label><input class="form-control" id="price" name="price" type="number" step="any" min="0.1" required value="{{ f.get('price','') }}"></div>
+    <div class="col-6"><label class="form-label" for="feed">Feed + fodder per animal per day (Rs)</label><input class="form-control" id="feed" name="feed" type="number" step="any" min="0" value="{{ f.get('feed','') }}"></div>
+    <div class="col-6"><label class="form-label" for="other">Other costs per month (Rs)</label><input class="form-control" id="other" name="other" type="number" step="any" min="0" value="{{ f.get('other','') }}"><div class="form-text">Labour, medicine, power.</div></div>
+    <div class="col-12"><button class="btn btn-green w-100" type="submit"><i class="bi bi-calculator"></i> Estimate</button></div>
+  </form></div></div></div>
+  <div class="col-12 col-lg-7">
+  {% if result %}<div class="card-sfa mb-3"><div class="card-body-sfa">
+    <h2 class="h5 fw-bold">Expected milk and income</h2>
+    <p class="small text-muted mb-2">Price used: Rs {{ result.rate }} per litre{% if result.fat %} (fat {{ result.fat }}%){% endif %}</p>
+    <div class="table-responsive"><table class="table align-middle mb-2"><thead><tr><th></th><th class="text-end">Per day</th><th class="text-end">Per month</th><th class="text-end">Per year</th></tr></thead><tbody>
+      <tr><td>Milk (litres)</td><td class="text-end">{{ '{:,}'.format(result.litres_day) }}</td><td class="text-end">{{ '{:,}'.format(result.litres_month) }}</td><td class="text-end">{{ '{:,}'.format(result.litres_year) }}</td></tr>
+      <tr><td>Income</td><td class="text-end">Rs {{ '{:,}'.format(result.revenue_day) }}</td><td class="text-end">Rs {{ '{:,}'.format(result.revenue_month) }}</td><td class="text-end">Rs {{ '{:,}'.format(result.revenue_year) }}</td></tr>
+    </tbody></table></div>
+    <div class="row text-center g-2"><div class="col-4"><div class="small text-muted">Costs / year</div><div class="fw-bold">Rs {{ '{:,}'.format(result.cost_year) }}</div></div>
+      <div class="col-4"><div class="small text-muted">Net / year</div><div class="fs-4 fw-bold {{ 'text-success' if result.net_year >= 0 else 'text-danger' }}">Rs {{ '{:,}'.format(result.net_year) }}</div></div>
+      <div class="col-4"><div class="small text-muted">Profit per litre</div><div class="fw-bold">Rs {{ result.profit_per_litre }}</div></div></div>
+  </div></div>{% endif %}
+  <div class="alert alert-warning small mb-0"><i class="bi bi-info-circle"></i> An estimate from the numbers you enter. Real milk changes with breed, feed, season, heat and calving cycle, and dairies change their rates. Check your real figures on the Dairy page.</div>
+  </div></div>
+{% endblock %}

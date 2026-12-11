@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Price Alerts - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-bell text-success"></i> Price Alerts</h1>
+  <p>Get a notification when a crop's mandi price reaches the level you want. Prices are in Rs per quintal.</p></div>
+<div class="row g-3">
+  <div class="col-12 col-lg-4"><div class="card-sfa"><div class="card-body-sfa">
+    <form method="post" class="row g-3">
+      <div class="col-12"><label class="form-label" for="crop">Crop</label><input class="form-control" id="crop" name="crop" required maxlength="60" placeholder="e.g. tomato, onion, maize"></div>
+      <div class="col-6"><label class="form-label" for="direction">Notify me when</label><select class="form-select" id="direction" name="direction"><option value="above">Price goes above</option><option value="below">Price falls below</option></select></div>
+      <div class="col-6"><label class="form-label" for="target">Target (Rs/quintal)</label><input class="form-control" id="target" name="target" type="number" step="any" min="1" required></div>
+      <div class="col-12"><label class="form-label" for="state">State (optional)</label><select class="form-select" id="state" name="state"><option value="">All India</option>{% for s in states %}<option>{{ s }}</option>{% endfor %}</select></div>
+      <div class="col-12"><button class="btn btn-green w-100" type="submit">Save alert</button></div>
+    </form></div></div></div>
+  <div class="col-12 col-lg-8">
+  {% for row in rows %}{% set a = row.a %}{% set st = row.stats %}
+    <div class="card-sfa mb-2"><div class="card-body-sfa d-flex flex-wrap gap-3 align-items-center justify-content-between">
+      <div><div class="fw-bold">{{ a.crop|title }} {{ 'above' if a.direction == 'above' else 'below' }} Rs {{ '{:,.0f}'.format(a.target_price) }} {% if a.state %}<span class="text-muted small">({{ a.state }})</span>{% endif %}
+        {% if not a.active %}<span class="badge text-bg-secondary">Paused</span>{% elif row.hit %}<span class="badge text-bg-success">Target reached</span>{% endif %}</div>
+        <div class="small text-muted">{% if st %}Now: lowest Rs {{ '{:,.0f}'.format(st.min) }}, average Rs {{ '{:,.0f}'.format(st.avg) }}, highest Rs {{ '{:,.0f}'.format(st.max) }} ({{ st.n }} markets{{ ', SAMPLE data - no alert is sent' if st.mode == 'demo' }})
+          {% elif a.active %}No current price found for this crop.{% else %}Paused.{% endif %}</div></div>
+      <div class="d-flex gap-2">
+        <form method="post" action="{{ url_for('ft.alert_toggle', aid=a.id) }}"><button class="btn btn-sm btn-outline-green" type="submit">{{ 'Pause' if a.active else 'Resume' }}</button></form>
+        <form method="post" action="{{ url_for('ft.alert_delete', aid=a.id) }}"><button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+      </div></div></div>
+  {% else %}<div class="card-sfa"><div class="card-body-sfa text-muted">No alerts yet. Add one on the left.</div></div>{% endfor %}
+  <p class="small text-muted mt-2">Alerts are checked when you open this page (and a notification appears in Farm Connect notifications), using the latest Agmarknet prices. Without a live data.gov.in key only sample prices exist, so no alerts are sent.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My account & security - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-shield-lock text-success"></i> Account &amp; security</h1>
+  <p>Verify your contacts so price alerts and password resets reach only you.</p></div>
+<div class="row g-3">
+  <div class="col-12 col-lg-6"><div class="card-sfa"><div class="card-body-sfa">
+    <h2 class="h6 fw-bold">Email {% if u.email_verified %}<span class="badge text-bg-success">Verified</span>{% else %}<span class="badge text-bg-warning">Not verified</span>{% endif %}</h2>
+    <p class="mb-2">{{ email_masked }}</p>
+    {% if not u.email_verified %}
+      {% if not email_ok %}<div class="alert alert-warning small">Email sending is not set up on this server yet (the administrator must add SMTP settings). See SECURITY.md.</div>{% endif %}
+      <form method="post" action="{{ url_for('acct.otp_send') }}" class="mb-2"><input type="hidden" name="channel" value="email"><button class="btn btn-sm btn-outline-green" {{ 'disabled' if not email_ok }}>Send me a code</button></form>
+      <form method="post" action="{{ url_for('acct.otp_verify') }}" class="d-flex gap-2"><input type="hidden" name="channel" value="email">
+        <input class="form-control form-control-sm" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" style="max-width:160px" required><button class="btn btn-sm btn-green">Verify</button></form>
+    {% endif %}
+    <hr>
+    <h2 class="h6 fw-bold">Phone {% if u.phone_verified %}<span class="badge text-bg-success">Verified</span>{% elif u.phone %}<span class="badge text-bg-warning">Not verified</span>{% endif %}</h2>
+    {% if u.phone %}<p class="mb-2">{{ phone_masked }}</p>
+      {% if not u.phone_verified %}
+        {% if not sms_ok %}<div class="alert alert-warning small">SMS sending is not set up on this server yet (needs an SMS provider account). Email alerts still work.</div>{% endif %}
+        <form method="post" action="{{ url_for('acct.otp_send') }}" class="mb-2"><input type="hidden" name="channel" value="phone"><button class="btn btn-sm btn-outline-green" {{ 'disabled' if not sms_ok }}>Send me a code</button></form>
+        <form method="post" action="{{ url_for('acct.otp_verify') }}" class="d-flex gap-2"><input type="hidden" name="channel" value="phone">
+          <input class="form-control form-control-sm" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" style="max-width:160px" required><button class="btn btn-sm btn-green">Verify</button></form>
+      {% endif %}
+    {% else %}<p class="text-muted small mb-0">No phone number saved. Add it in Farm Connect &rarr; Profile.</p>{% endif %}
+  </div></div></div>
+  <div class="col-12 col-lg-6"><div class="card-sfa mb-3"><div class="card-body-sfa">
+    <h2 class="h6 fw-bold">Price alert messages</h2>
+    <form method="post" action="{{ url_for('acct.prefs') }}">
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="ae" name="alert_email" {{ 'checked' if u.alert_email and u.email_verified }} {{ 'disabled' if not u.email_verified }}><label class="form-check-label" for="ae">Email me when a price target is reached</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="as" name="alert_sms" {{ 'checked' if u.alert_sms and u.phone_verified }} {{ 'disabled' if not u.phone_verified }}><label class="form-check-label" for="as">SMS me when a price target is reached</label></div>
+      <button class="btn btn-sm btn-green mt-2">Save</button>
+      <div class="form-text">Messages go only to contacts you have verified.</div>
+    </form></div></div>
+    <div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Recent sign-in activity</h2>
+      {% for l in log %}<div class="small">{{ l.created_at }} - {{ l.event.replace('_', ' ') }} <span class="text-muted">({{ l.ip }})</span></div>{% else %}<div class="small text-muted">Nothing yet.</div>{% endfor %}
+      <div class="form-text">If you see something you do not recognise, change your password.</div></div></div>
+  </div>
+</div>
+{% endblock %}

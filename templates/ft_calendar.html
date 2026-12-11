@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Crop Calendar - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-calendar-check text-success"></i> Crop Calendar</h1>
+  <p>Pick a crop and your sowing date to get a schedule from land preparation to harvest.</p></div>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="card-sfa mb-3"><div class="card-body-sfa"><form method="get" class="row g-3 align-items-end">
+  <div class="col-sm-5"><label class="form-label" for="crop">Crop</label><select class="form-select" id="crop" name="crop" required><option value="">Choose…</option>
+    {% for c in crops %}<option value="{{ c }}" {{ 'selected' if crop == c }}>{{ c|title }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4"><label class="form-label" for="start">Sowing / planting date</label><input class="form-control" id="start" name="start" type="date" value="{{ start }}" required></div>
+  <div class="col-sm-3"><button class="btn btn-green w-100" type="submit">Show schedule</button></div></form></div></div>
+{% if cal %}
+<div class="card-sfa"><div class="card-body-sfa">
+  <h2 class="h5 fw-bold">{{ cal.crop|title }} <span class="badge text-bg-success">{{ cal.season }}</span></h2>
+  <p class="small text-muted">Usual sowing time: {{ cal.months }}. About {{ cal.duration }} days to {{ 'first harvest' if cal.perennial else 'harvest' }}.</p>
+  <div class="list-group">
+  {% for t in cal.tasks %}
+    <div class="list-group-item d-flex gap-3 {{ 'border-success' if t.kind == 'key' }}">
+      <div class="text-nowrap" style="min-width:92px"><strong>{{ t.date.strftime('%d %b %Y') }}</strong>
+        {% set delta = (t.date - today).days %}<div class="small {{ 'text-danger' if delta < 0 else 'text-muted' }}">{{ 'today' if delta == 0 else (delta ~ ' days left' if delta > 0 else (-delta) ~ ' days ago') }}</div></div>
+      <div><div class="fw-semibold">{{ t.title }}</div><div class="small text-muted">{{ t.detail }}</div></div>
+    </div>{% endfor %}
+  </div>
+  <div class="alert alert-warning small mt-3 mb-0">General guidance for South India. Local variety, season and weather change the real dates. Check the <a href="{{ url_for('weather_page') }}">weather forecast</a> before irrigating, spraying or harvesting, and ask your local agriculture officer / Krishi Vigyan Kendra.</div>
+</div></div>{% endif %}
+{% endblock %}

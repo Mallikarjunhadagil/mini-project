@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farm Assistant - Empowering Farmers. Connecting Businesses.</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/welcome.css') }}" rel="stylesheet">
+</head>
+<body class="w home">
+  <header class="w-top">
+    <a class="w-brand" href="{{ url_for('welcome') }}"><i class="bi bi-flower2"></i> Farm Assistant</a>
+    <nav aria-label="Main">
+      <a href="{{ url_for('fc.marketplace') }}">Marketplace</a>
+      <a href="{{ url_for('about_page') }}">About</a>
+      {% if user %}<a href="{{ url_for('fc.dashboard_buyer') if user['role']=='buyer' else url_for('home') }}">My dashboard</a><a href="{{ url_for('logout') }}">Log out</a>{% endif %}
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Language / ಭಾಷೆ"><button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">English</button><button type="button" class="lang-btn" data-lang-btn="kn" aria-pressed="false">ಕನ್ನಡ</button></div>
+  </header>
+  {% include "_flash_w.html" %}
+
+  <section class="h-hero">
+    {% include "_scene_dawn.html" %}
+    <div class="h-copy">
+      <h1>Farm Assistant</h1>
+      <p class="h-tag">Empowering Farmers. Connecting Businesses. Growing Together.</p>
+      <p class="h-sub">Choose how you want to continue.</p>
+    </div>
+    <div class="h-leaf-wrap">
+      <div class="h-arc" aria-hidden="true"></div>
+      <div class="h-leaf">
+        {% if farmer_photo %}<img src="{{ farmer_photo.url }}" alt="{{ farmer_photo.alt }}">
+        {% else %}{% include "_scene_field.html" %}{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="h-cards" aria-label="Choose how you want to continue">
+    <article class="h-card">
+      <div class="h-card-img">{% if farmer_photo %}<img src="{{ farmer_photo.url }}" alt="{{ farmer_photo.alt }}" loading="lazy">{% else %}{% include "_scene_field.html" %}{% endif %}</div>
+      <div class="h-card-body">
+        <div class="h-card-head"><span class="h-ico"><i class="bi bi-flower1"></i></span><h2>I'm a Farmer</h2></div>
+        <p>Manage your crops, detect plant diseases, get farming assistance and connect with buyers.</p>
+        <a class="h-btn" href="{{ url_for('farmer_auth') }}">Farmer Login / Register <i class="bi bi-arrow-right"></i></a>
+      </div>
+    </article>
+    <article class="h-card">
+      <div class="h-card-img">{% if buyer_photo %}<img src="{{ buyer_photo.url }}" alt="{{ buyer_photo.alt }}" loading="lazy">{% else %}{% include "_scene_shop.html" %}{% endif %}</div>
+      <div class="h-card-body">
+        <div class="h-card-head"><span class="h-ico"><i class="bi bi-shop"></i></span><h2>I'm a Business Buyer</h2></div>
+        <p>Discover fresh agricultural produce and purchase directly from farmers.</p>
+        <a class="h-btn" href="{{ url_for('buyer_auth') }}">Business Login / Register <i class="bi bi-arrow-right"></i></a>
+      </div>
+    </article>
+  </section>
+  <footer class="w-foot">&copy; {{ year }} Farm Assistant &middot; <a href="{{ url_for('fc.landing') }}">Explore Farm Connect</a></footer>
+  <script src="{{ url_for('static', filename='js/i18n_kn.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+</body>
+</html>

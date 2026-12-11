@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Smart Farming Assistant{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/cinema.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% set buyer = user and user['role'] == 'buyer' %}
+  {% if buyer %}
+    {% set nav = [
+      ('fc.dashboard_buyer', 'buyerdash', 'Buyer Dashboard'),
+      ('fc.marketplace', 'farmconnect', 'Marketplace'),
+      ('fc.requests_list', 'requests', 'My Requests'),
+      ('fc.orders_list', 'orders', 'My Orders'),
+      ('fc.messages', 'messages', 'Messages'),
+      ('about_page', 'about', 'About Us'),
+    ] %}
+  {% else %}
+    {% set nav = [
+      ('home', 'home', 'Home Dashboard'),
+      ('weather_page', 'weather', 'Weather Forecast'),
+      ('market_page', 'market', 'Crop Market Prices'),
+      ('expenses_page', 'expenses', 'Farm Money'),
+      ('GROUP', 'tools', 'Crop Tools'),
+      ('ft.alerts_page', 'alerts', 'Price Alerts'),
+      ('fc.landing', 'farmconnect', 'Farm Connect'),
+    ] %}
+    {% set tools = [
+      ('crop_page', 'crop', 'Crop Recommendation', 'bi-tree'),
+      ('ft.yield_page', 'yield', 'Yield Estimator', 'bi-graph-up'),
+      ('ft.calendar_page', 'calendar', 'Crop Calendar', 'bi-calendar-check'),
+      ('disease_page', 'disease', 'Disease Detection', 'bi-bug'),
+    ] %}
+  {% endif %}
+  <header class="cine-nav" id="cineNav">
+    <button class="cine-burger" id="menuBtn" aria-label="Open menu" aria-controls="sidebar"><i></i></button>
+    <a href="{{ url_for('fc.dashboard_buyer') if buyer else url_for('home') }}" class="cine-brand" aria-label="Farm Assistant home">Farm Assistant</a>
+    <nav class="cine-links" id="sidebar" aria-label="Main">
+      {% for endpoint, key, label in nav %}
+        {% if endpoint == 'GROUP' %}
+          <div class="cine-dd">
+            <button type="button" class="cine-link {{ 'active' if active in ('crop','yield','calendar','disease') }}" aria-expanded="false" aria-haspopup="true">{{ label }} <i class="bi bi-chevron-down"></i></button>
+            <div class="cine-menu">
+              {% for e, k, l, ic in tools %}<a class="{{ 'active' if active == k }}" href="{{ url_for(e) }}"><i class="bi {{ ic }}"></i> {{ l }}</a>{% endfor %}
+            </div>
+          </div>
+        {% else %}
+          <a class="cine-link {{ 'active' if active == key or (key == 'expenses' and active in ('profit', 'dairy', 'production')) or (key == 'farmconnect' and request.blueprint == 'fc' and not buyer) or request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+        {% endif %}
+      {% endfor %}
+    </nav>
+    <div class="cine-right">
+      <div class="lang-switch" role="group" aria-label="Language / ಭಾಷೆ">
+        <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">English</button>
+        <button type="button" class="lang-btn" data-lang-btn="kn" aria-pressed="false">ಕನ್ನಡ</button>
+      </div>
+      {% if user %}
+        <div class="cine-dd cine-user">
+          <button type="button" class="cine-avatar" aria-expanded="false" aria-haspopup="true" aria-label="Account menu">{{ user['name'][:1]|upper }}</button>
+          <div class="cine-menu cine-menu-right">
+            <div class="cine-who"><strong>{{ user['name'] }}</strong><span>{{ 'Business Buyer' if buyer else 'Farmer' }}</span></div>
+            <a href="{{ url_for('acct.account_page') }}"><i class="bi bi-shield-lock"></i> Account &amp; security</a>
+            <a href="{{ url_for('about_page') }}"><i class="bi bi-info-circle"></i> About Us</a>
+            <a href="{{ url_for('welcome') }}"><i class="bi bi-arrow-left"></i> Back to Home</a>
+            <a href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> Log out</a>
+          </div>
+        </div>
+      {% else %}
+        <a class="cine-link d-none d-lg-inline" href="{{ url_for('about_page') }}">About Us</a>
+        <a class="cine-btn ghost" href="{{ url_for('welcome') }}">Back to Home</a>
+        <a class="cine-btn" href="{{ url_for('farmer_auth') }}">Farmer Login</a>
+        <a class="cine-btn ghost d-none d-md-inline-flex" href="{{ url_for('buyer_auth') }}">Business Login</a>
+      {% endif %}
+    </div>
+  </header>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="content {% block main_class %}{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show cine-flash" role="alert">{{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toast-wrap"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/i18n_kn.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

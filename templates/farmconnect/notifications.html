@@ -1,0 +1,13 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Notifications{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4" style="max-width:760px">
+  <h1 class="h3 fw-bold mb-3">Notifications</h1>
+  <div class="fc-card">
+  {% for n in rows %}<a class="fc-conv" href="{{ n.link or url_for('fc.dashboard') }}"><div>
+    <div class="t">{% if not n.read_at %}<span class="fc-unread">New</span> {% endif %}{{ n.text }}</div><div class="s small">{{ n.created_at[:16] }}</div></div></a>
+  {% else %}<div class="fc-empty"><i class="bi bi-bell"></i>Nothing yet. You will see purchase requests, offers and order updates here.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

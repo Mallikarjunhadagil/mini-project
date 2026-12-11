@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Farm Expense Records - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% include "_money_tabs.html" %}
+<div class="page-head">
+  <h1><i class="bi bi-journal-text text-success"></i> Farm Money: what you invested</h1>
+  <p>Record what you spend on each crop and see where your money goes.</p>
+</div>
+
+<div class="row g-3 mb-4" id="totals">
+  <div class="col-6 col-lg-3"><div class="card-sfa card-body-sfa"><div class="stat"><div class="ico"><i class="bi bi-wallet2"></i></div><div><div class="val" id="tTotal">-</div><div class="lbl">Total farming investment</div></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-sfa card-body-sfa"><div class="stat"><div class="ico"><i class="bi bi-calendar3"></i></div><div><div class="val" id="tYear">-</div><div class="lbl">This year</div></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-sfa card-body-sfa"><div class="stat"><div class="ico"><i class="bi bi-calendar-month"></i></div><div><div class="val" id="tMonth">-</div><div class="lbl">This month</div></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-sfa card-body-sfa"><div class="stat"><div class="ico"><i class="bi bi-card-list"></i></div><div><div class="val" id="tCount">-</div><div class="lbl">Records</div></div></div></div></div>
+</div>
+
+<div class="card-sfa mb-4"><div class="card-body-sfa">
+  <div class="card-title mb-3" id="formTitle"><i class="bi bi-plus-circle text-success"></i> Add an expense</div>
+  <form id="expForm" class="row g-3" novalidate>
+    <input type="hidden" id="expId">
+    <div class="col-12 col-md-4"><label class="form-label" for="crop">Crop name *</label><input class="form-control" id="crop" required maxlength="60" placeholder="e.g. Tomato"></div>
+    <div class="col-6 col-md-4"><label class="form-label" for="land_area">Land area (acres)</label><input class="form-control" id="land_area" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-4"><label class="form-label" for="expense_date">Date of expense *</label><input class="form-control" id="expense_date" type="date" required></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="seeds">Seeds cost (Rs)</label><input class="form-control cost" id="seeds" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="fertilizer">Fertilizer cost (Rs)</label><input class="form-control cost" id="fertilizer" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="pesticide">Pesticide cost (Rs)</label><input class="form-control cost" id="pesticide" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="labor">Labor cost (Rs)</label><input class="form-control cost" id="labor" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="irrigation">Irrigation cost (Rs)</label><input class="form-control cost" id="irrigation" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="equipment">Equipment cost (Rs)</label><input class="form-control cost" id="equipment" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="other">Other expenses (Rs)</label><input class="form-control cost" id="other" type="number" min="0" step="0.01"></div>
+    <div class="col-6 col-md-3"><label class="form-label">Total (auto)</label><div class="form-control bg-light fw-bold" id="liveTotal">Rs 0</div></div>
+    <div class="col-12"><label class="form-label" for="notes">Notes (optional)</label><input class="form-control" id="notes" maxlength="300"></div>
+    <div class="col-12 d-flex gap-2">
+      <button class="btn btn-green" type="submit" id="saveBtn"><i class="bi bi-check2-circle"></i> Save record</button>
+      <button class="btn btn-outline-secondary d-none" type="button" id="cancelEdit">Cancel edit</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-5"><div class="card-sfa h-100"><div class="card-body-sfa">
+    <div class="card-title mb-2">Expense breakdown</div><div class="chart-box"><canvas id="pie"></canvas></div></div></div></div>
+  <div class="col-12 col-lg-7"><div class="card-sfa h-100"><div class="card-body-sfa">
+    <div class="card-title mb-2">Crop-wise expenses</div><div class="chart-box"><canvas id="cropBar"></canvas></div></div></div></div>
+  <div class="col-12"><div class="card-sfa"><div class="card-body-sfa">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <div class="card-title mb-0">Monthly expenses</div>
+      <select class="form-select form-select-sm" id="yearSel" style="width:auto"></select>
+    </div>
+    <div class="chart-box"><canvas id="monthBar"></canvas></div>
+    <div class="text-muted small mt-2" id="yearTotals"></div>
+  </div></div></div>
+</div>
+
+<div class="card-sfa"><div class="card-body-sfa">
+  <div class="card-title mb-3">Farm record history</div>
+  <div class="table-responsive">
+    <table class="table table-sfa table-hover align-middle mb-0">
+      <thead><tr><th>Date</th><th>Crop</th><th>Area</th><th>Seeds</th><th>Fert.</th><th>Pest.</th><th>Labor</th><th>Irrig.</th><th>Equip.</th><th>Other</th><th>Total</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="12">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COSTS = ["seeds", "fertilizer", "pesticide", "labor", "irrigation", "equipment", "other"];
+const CAT_LABELS = { seeds: "Seeds", fertilizer: "Fertilizer", pesticide: "Pesticide", labor: "Labor", irrigation: "Irrigation", equipment: "Equipment", other: "Other" };
+// One fixed colour per cost type (so a type keeps its colour even when other types have no spending).
+const CAT_COLORS = { seeds: CHART_COLORS.blue, fertilizer: CHART_COLORS.orange, pesticide: CHART_COLORS.aqua, labor: CHART_COLORS.yellow,
+                     irrigation: CHART_COLORS.magenta, equipment: CHART_COLORS.green, other: CHART_COLORS.violet };
+const charts = {};
+let records = [];
+
+const $ = id => document.getElementById(id);
+$("expense_date").value = new Date().toISOString().slice(0, 10);
+
+function liveTotal() {
+  $("liveTotal").textContent = fmtINR(COSTS.reduce((s, c) => s + (parseFloat($(c).value) || 0), 0));
+}
+document.querySelectorAll(".cost").forEach(el => el.addEventListener("input", liveTotal));
+
+function resetForm() {
+  $("expForm").reset();
+  $("expId").value = "";
+  $("expense_date").value = new Date().toISOString().slice(0, 10);
+  $("formTitle").innerHTML = '<i class="bi bi-plus-circle text-success"></i> Add an expense';
+  $("cancelEdit").classList.add("d-none");
+  liveTotal();
+}
+$("cancelEdit").addEventListener("click", resetForm);
+
+$("expForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const body = { crop: $("crop").value, land_area: $("land_area").value, expense_date: $("expense_date").value, notes: $("notes").value };
+  COSTS.forEach(c => body[c] = $(c).value);
+  const id = $("expId").value;
+  $("saveBtn").disabled = true;
+  try {
+    await api(id ? `/api/expenses/${id}` : "/api/expenses", {
+      method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    toast(id ? "Record updated" : "Record saved");
+    resetForm();
+    await refresh();
+  } catch (err) { toast(err.message, "danger"); }
+  finally { $("saveBtn").disabled = false; }
+});
+
+function editRecord(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  $("expId").value = r.id;
+  ["crop", "land_area", "expense_date", "notes", ...COSTS].forEach(f => $(f).value = r[f] ?? "");
+  $("formTitle").innerHTML = '<i class="bi bi-pencil-square text-success"></i> Edit record';
+  $("cancelEdit").classList.remove("d-none");
+  liveTotal();
+  window.scrollTo({ top: $("expForm").offsetTop - 90, behavior: "smooth" });
+}
+
+async function deleteRecord(id) {
+  if (!confirm(tr("Delete this record? This cannot be undone."))) return;
+  try { await api(`/api/expenses/${id}`, { method: "DELETE" }); toast("Record deleted"); await refresh(); }
+  catch (err) { toast(err.message, "danger"); }
+}
+
+function renderRows() {
+  if (!records.length) { setHTML("rows", '<tr><td colspan="12" class="text-center text-muted py-4">No records yet. Add your first expense above.</td></tr>'); return; }
+  setHTML("rows", records.map(r => `<tr>
+    <td>${escapeHtml(r.expense_date)}</td><td class="fw-semibold user-data">${escapeHtml(r.crop)}</td><td>${r.land_area || "-"}</td>
+    ${COSTS.map(c => `<td>${r[c] ? fmtINR(r[c]) : "-"}</td>`).join("")}
+    <td class="fw-bold">${fmtINR(r.total)}</td>
+    <td class="text-nowrap"><button class="btn btn-sm btn-outline-green" onclick="editRecord(${r.id})" title="Edit"><i class="bi bi-pencil"></i></button>
+    <button class="btn btn-sm btn-outline-danger" onclick="deleteRecord(${r.id})" title="Delete"><i class="bi bi-trash"></i></button></td></tr>`).join(""));
+}
+
+function draw(key, canvasId, config) {
+  if (charts[key]) charts[key].destroy();
+  charts[key] = new Chart($(canvasId), config);
+}
+
+let lastS = null;
+async function loadSummary() {
+  const year = $("yearSel").value || new Date().getFullYear();
+  drawSummary(await api(`/api/expenses/summary?year=${year}`));
+}
+
+function drawSummary(s) {
+  lastS = s;
+  $("tTotal").textContent = fmtINR(s.total_investment);
+  $("tYear").textContent = fmtINR(s.year_total);
+  $("tMonth").textContent = fmtINR(s.month_total);
+  $("tCount").textContent = s.records;
+
+  const sel = $("yearSel");
+  if (sel.options.length !== s.years.length) {
+    sel.innerHTML = s.years.map(y => `<option value="${y}">${y}</option>`).join("");
+  }
+  sel.value = s.year;
+
+  const cats = COSTS.filter(c => s.by_category[c] > 0);
+  draw("pie", "pie", { type: "doughnut",
+    data: { labels: cats.map(c => tr(CAT_LABELS[c])), datasets: [{ data: cats.map(c => s.by_category[c]),
+      backgroundColor: cats.map(c => CAT_COLORS[c]), borderColor: "#ffffff", borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: "58%", plugins: { legend: { position: "bottom" },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtINR(ctx.parsed)}` } } } } });
+
+  const crops = Object.keys(s.by_crop);
+  draw("cropBar", "cropBar", { type: "bar",
+    data: { labels: crops, datasets: [{ label: tr("Total spent (Rs)"), data: crops.map(c => s.by_crop[c].total), backgroundColor: CHART_COLORS.brand, borderRadius: 4, maxBarThickness: 48 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => fmtINR(ctx.parsed.y) } } }, scales: { y: { beginAtZero: true } } } });
+
+  draw("monthBar", "monthBar", { type: "bar",
+    data: { labels: SFA_I18N.months(), datasets: [{ label: tr(`Spent in ${s.year} (Rs)`), data: s.by_month, backgroundColor: CHART_COLORS.brand, borderRadius: 4, maxBarThickness: 36 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => fmtINR(ctx.parsed.y) } } }, scales: { y: { beginAtZero: true } } } });
+
+  const yrs = Object.entries(s.by_year).map(([y, v]) => `${y}: ${fmtINR(v)}`).join("  |  ");
+  $("yearTotals").textContent = yrs ? "Yearly totals - " + yrs : "";
+}
+
+async function refresh() {
+  try {
+    records = (await api("/api/expenses")).expenses;
+    renderRows();
+    await loadSummary();
+  } catch (err) { setHTML("rows", `<tr><td colspan="12">${errorHTML(err.message)}</td></tr>`); }
+}
+$("yearSel").addEventListener("change", () => loadSummary().catch(e => toast(e.message, "danger")));
+refresh();
+onLang(() => { if (lastS) drawSummary(lastS); });
+</script>
+{% endblock %}

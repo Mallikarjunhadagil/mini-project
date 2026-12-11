@@ -1,0 +1,57 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Request #{{ r.id }}{% endblock %}
+{% block fc_content %}
+{% set other_name = (r.business_name or r.buyer_name) if am_farmer else r.farmer_name %}
+<div class="fc-wrap py-4" style="max-width:900px">
+  <a href="{{ url_for('fc.requests_list') }}" class="small">&larr; All requests</a>
+  <div class="d-flex justify-content-between flex-wrap gap-2 align-items-center mt-2 mb-3">
+    <h1 class="h3 fw-bold mb-0">Request #{{ r.id }}: {{ r.product_name }}</h1>{{ bdg(badge) }}
+  </div>
+  {% if waiting_on_me %}<div class="alert alert-info">Waiting for your answer.</div>{% endif %}
+  <div class="fc-card fc-card-pad mb-3">
+    <dl class="fc-spec mb-0">
+      <div><dt>{{ 'Buyer' if am_farmer else 'Farmer' }}</dt><dd>{{ other_name }}</dd></div>
+      {% if am_farmer %}<div><dt>Business</dt><dd>{{ r.business_type or '-' }}</dd></div>{% endif %}
+      <div><dt>Quantity</dt><dd class="fc-num">{{ fmt_qty(r.quantity) }}</dd></div>
+      <div><dt>Price offered</dt><dd class="fc-num">{{ inr(r.price) }}/kg</dd></div>
+      <div><dt>Total</dt><dd class="fc-num">{{ inr(r.price * r.quantity) }}</dd></div>
+      <div><dt>Listed price</dt><dd class="fc-num">{{ inr(r.list_price) }}/kg</dd></div>
+      <div><dt>Handover</dt><dd>{{ delivery[r.delivery_method] }}</dd></div>
+      <div><dt>Needed by</dt><dd>{{ r.needed_by or 'Not stated' }}</dd></div>
+    </dl>
+    {% if r.note %}<p class="mt-3 mb-0"><strong>Note:</strong> {{ r.note }}</p>{% endif %}
+  </div>
+
+  <div class="fc-card fc-card-pad mb-3">
+    <h2 class="fc-card-title">What you can do</h2>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if order %}<a class="fc-btn fc-btn-primary" href="{{ url_for('fc.order_detail', oid=order.id) }}">View order #{{ order.id }}</a>{% endif %}
+      {% if am_farmer and r.status == 'pending' %}
+        <form method="post" action="{{ url_for('fc.request_action', rid=r.id, action='accept') }}"><button class="fc-btn fc-btn-primary" type="submit">Accept</button></form>
+        <form method="post" action="{{ url_for('fc.request_action', rid=r.id, action='reject') }}" data-confirm="Reject this request?"><button class="fc-btn fc-btn-danger" type="submit">Reject</button></form>
+      {% endif %}
+      {% if not am_farmer and r.status in ('accepted', 'countered') %}
+        <form method="post" action="{{ url_for('fc.request_action', rid=r.id, action='confirm') }}" data-confirm="Confirm the order at this price and quantity?"><button class="fc-btn fc-btn-primary" type="submit">Confirm order</button></form>
+      {% endif %}
+      {% if not am_farmer and r.status in ('pending', 'countered', 'accepted') %}
+        <form method="post" action="{{ url_for('fc.request_action', rid=r.id, action='withdraw') }}" data-confirm="Withdraw this request?"><button class="fc-btn fc-btn-outline" type="submit">Withdraw</button></form>
+      {% endif %}
+      <a class="fc-btn fc-btn-outline" href="{{ url_for('fc.request_chat', rid=r.id) }}"><i class="bi bi-chat-dots"></i> Chat</a>
+      {% if wa %}<a class="fc-btn fc-btn-whatsapp" href="{{ wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
+    </div>
+    {% if not wa %}<p class="small fc-muted mt-2 mb-0">WhatsApp appears here when {{ other_name }} has added a number and agreed to share it.</p>{% endif %}
+  </div>
+
+  {% if (am_farmer and r.status == 'pending') or (not am_farmer and r.status == 'countered') %}
+  <div class="fc-card fc-card-pad">
+    <h2 class="fc-card-title"><i class="bi bi-arrow-left-right"></i> Negotiate: propose a different price or quantity</h2>
+    <form method="post" action="{{ url_for('fc.request_action', rid=r.id, action='counter') }}" class="row g-3">
+      <div class="col-6 col-md-3"><label class="form-label" for="c_price">Price &#8377;/kg</label><input class="form-control" id="c_price" name="price" inputmode="decimal" required value="{{ '%g'|format(r.price) }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="c_qty">Quantity kg</label><input class="form-control" id="c_qty" name="quantity" inputmode="decimal" required value="{{ '%g'|format(r.quantity) }}"></div>
+      <div class="col-12 col-md-6"><label class="form-label" for="c_note">Note (optional)</label><input class="form-control" id="c_note" name="note" maxlength="300"></div>
+      <div class="col-12"><button class="fc-btn fc-btn-accent" type="submit">Send counter-offer</button></div>
+    </form>
+  </div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Smart Farming Assistant{% endblock %}
+{% block main_class %}content-bleed{% endblock %}
+{% block content %}
+<section class="billboard" aria-labelledby="bbTitle">
+  {% include "_scene_dawn.html" %}
+  <div class="bb-inner">
+    <div class="bb-kicker"><i class="bi bi-geo-alt-fill"></i> <span id="locName">Location not set</span></div>
+    <h1 class="bb-title" id="bbTitle"><span id="greet">Welcome</span>, {{ (user['name'].split()[0]) if user else 'Farmer' }}</h1>
+    <div class="bb-now" id="bbNow"><span>Pick your location to see today's weather and farming alerts.</span></div>
+    <div class="bb-actions">
+      <button class="bb-btn primary" id="gpsBtn" type="button"><i class="bi bi-crosshair"></i> Use my location</button>
+      <button class="bb-btn ghost" id="searchToggle" type="button" aria-expanded="false" aria-controls="searchForm"><i class="bi bi-search"></i> Search a place</button>
+    </div>
+    <form class="bb-search" id="searchForm"><input id="placeInput" placeholder="Village, city or district" aria-label="Village, city or district"><button type="submit">Search</button></form>
+    <div class="bb-banner" id="weatherBanner"></div>
+  </div>
+</section>
+
+<section class="rail" aria-label="Today on your farm">
+  <h2 class="rail-title">Today on your farm</h2>
+  <div class="rail-wrap"><button class="rail-arrow prev" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="rail-track" id="todayWeather"><div class="tile empty">Choose a location above and today's conditions appear here.</div></div>
+    <button class="rail-arrow next" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button></div>
+</section>
+<section class="rail" aria-label="Farming alerts">
+  <h2 class="rail-title">Farming alerts</h2>
+  <div class="rail-wrap"><button class="rail-arrow prev" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="rail-track" id="alerts"><div class="tile empty">Alerts appear here once a location is selected.</div></div>
+    <button class="rail-arrow next" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button></div>
+</section>
+
+{% macro poster(href, title, text, icon, art) %}
+<a class="poster" href="{{ href }}"><span class="art art-{{ art }}"></span><i class="bi {{ icon }} glyph"></i><span class="meta"><h3>{{ title }}</h3><p>{{ text }}</p></span></a>
+{% endmacro %}
+{% macro rail(title, sub='') %}
+<section class="rail" aria-label="{{ title }}"><h2 class="rail-title">{{ title }}{% if sub %}<small>{{ sub }}</small>{% endif %}</h2>
+  <div class="rail-wrap"><button class="rail-arrow prev" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+  <div class="rail-track">{{ caller() }}</div>
+  <button class="rail-arrow next" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button></div></section>
+{% endmacro %}
+
+{% call rail('Grow smarter', 'tools for the field') %}
+  {{ poster(url_for('crop_page'), 'Crop Recommendation', 'Soil and weather in, the best crop for your land out. Or just use your location.', 'bi-tree', 'leaf') }}
+  {{ poster(url_for('ft.yield_page'), 'Yield Estimator', 'Land area to expected harvest, milk and income.', 'bi-graph-up', 'wheat') }}
+  {{ poster(url_for('ft.calendar_page'), 'Crop Calendar', 'Dated steps from sowing to harvest.', 'bi-calendar-check', 'teal') }}
+  {{ poster(url_for('disease_page'), 'Disease Detection', 'Photograph a leaf for the likely disease and treatment.', 'bi-bug', 'rust') }}
+  {{ poster(url_for('weather_page'), 'Weather Forecast', 'Live conditions and a 5-day forecast with farming alerts.', 'bi-cloud-sun', 'sky') }}
+{% endcall %}
+{% call rail('Money and markets', 'know what pays') %}
+  {{ poster(url_for('market_page'), 'Crop Market Prices', 'Mandi prices: minimum, maximum and modal.', 'bi-graph-up-arrow', 'gold') }}
+  {{ poster(url_for('ft.alerts_page'), 'Price Alerts', 'Get an SMS or email when your crop hits your price.', 'bi-bell', 'clay') }}
+  {{ poster(url_for('expenses_page'), 'Farm Money', 'What you invested, what you earned, your profit.', 'bi-wallet2', 'ink') }}
+  {{ poster(url_for('ft.production_page'), 'Production', 'Every harvest and litre of milk, in one record.', 'bi-basket', 'leaf') }}
+  {{ poster(url_for('fc.landing'), 'Farm Connect', 'Sell direct to supermarkets, restaurants and shops.', 'bi-shop', 'plum') }}
+{% endcall %}
+{% call rail('Dairy', 'every animal, every litre') %}
+  {{ poster(url_for('ft.dairy_page'), 'Milk Record', 'Daily litres, fat and price, with profit.', 'bi-droplet-half', 'milk') }}
+  {{ poster(url_for('ft.animals_page'), 'Animals', 'Vaccination, calving and milk per animal.', 'bi-heart-pulse', 'clay') }}
+  {{ poster(url_for('ft.payments_page'), 'Dairy Payments', 'What the society has paid and what is due.', 'bi-cash-stack', 'teal') }}
+  {{ poster(url_for('ft.fodder_page'), 'Fodder Planner', 'Daily feed plan and cost per litre.', 'bi-basket2', 'wheat') }}
+{% endcall %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastW = null;
+const ALERT_ICONS = { danger: "bi-exclamation-octagon-fill", warning: "bi-exclamation-triangle-fill", success: "bi-check-circle-fill" };
+function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+function tile(icon, big, lbl) { return `<div class="tile"><i class="bi ${icon}"></i><div class="big">${big}</div><div class="lbl">${lbl}</div></div>`; }
+function render(w) {
+  lastW = w;
+  const c = w.current;
+  document.getElementById("locName").textContent = w.location.name;
+  setHTML("weatherBanner", w.mode === "demo"
+    ? modeBanner("demo", "<strong>Demonstration mode:</strong> " + escapeHtml(w.source) + ". Remove DEMO_MODE from your .env file to see real weather.")
+    : "");
+  setHTML("bbNow", `<span class="bb-temp">${c.temperature}°C</span><span>${escapeHtml(c.condition)}</span><span class="sep">|</span><span>Feels like ${c.feels_like}°C</span><span class="sep">|</span><span>Rain ${c.rain_prob}%</span>`);
+  setHTML("todayWeather",
+    tile(wxClass(c.icon), c.temperature + "°C", escapeHtml(c.condition)) +
+    tile("bi-droplet-half", c.humidity + "%", "Humidity") +
+    tile("bi-cloud-rain", c.rain_prob + "%", "Rain chance today") +
+    tile("bi-wind", c.wind_kmh + " km/h", "Wind speed"));
+  const al = (w.alerts || []).slice(0, 6);
+  setHTML("alerts", al.length ? al.map(a => `<div class="tile alert-tile ${escapeHtml(a.level || "success")}"><i class="bi ${ALERT_ICONS[a.level] || "bi-bell"}"></i><p><strong>${escapeHtml(a.title || "")}</strong><br>${escapeHtml(a.text || "")}</p></div>`).join("")
+    : `<div class="tile empty">No alerts for today. Conditions look fine.</div>`);
+}
+
+async function load(params) {
+  setHTML("todayWeather", loadingHTML("Fetching weather..."));
+  try {
+    const w = await fetchWeather(params);
+    if (w.location.lat != null) saveLocation({ lat: w.location.lat, lon: w.location.lon, name: w.location.name });
+    render(w);
+  } catch (e) {
+    setHTML("todayWeather", errorHTML(e.message));
+  }
+}
+
+document.getElementById("greet").textContent = greeting();
+document.getElementById("searchToggle").addEventListener("click", e => {
+  const f = document.getElementById("searchForm"), on = !f.classList.contains("show");
+  f.classList.toggle("show", on); e.currentTarget.setAttribute("aria-expanded", String(on));
+  if (on) document.getElementById("placeInput").focus();
+});
+document.getElementById("gpsBtn").addEventListener("click", async () => {
+  setHTML("todayWeather", loadingHTML("Waiting for location permission..."));
+  try { load(await requestGPS()); }
+  catch (e) { setHTML("todayWeather", errorHTML(e.message)); }
+});
+document.getElementById("searchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = document.getElementById("placeInput").value.trim();
+  if (q) load({ q });
+});
+
+// Re-use a location the farmer already picked earlier (no GPS prompt).
+const saved = getSavedLocation();
+if (saved) load({ lat: saved.lat, lon: saved.lon });
+onLang(() => { if (lastW) render(lastW); });
+</script>
+{% endblock %}

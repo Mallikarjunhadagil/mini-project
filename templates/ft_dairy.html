@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Dairy - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% include "_money_tabs.html" %}
+{% set sub = 'milk' %}{% include "_dairy_tabs.html" %}
+{% if drop %}<div class="alert alert-warning py-2"><i class="bi bi-exclamation-triangle"></i> <strong>Milk is down {{ '%.0f'|format(drop[0]) }}%</strong> this week ({{ '%.0f'|format(drop[1]) }} L) compared with the week before ({{ '%.0f'|format(drop[2]) }} L). Check feed, water, heat, and the animals' health.</div>{% endif %}
+{% for a in animal_drops %}<div class="alert alert-warning py-2"><i class="bi bi-exclamation-triangle"></i> <a href="{{ url_for('ft.animal_detail', aid=a.id) }}">{{ a.tag }}</a>: milk is down {{ a.drop }}% over the last 5 days. This may mean illness; consider a vet check.</div>{% endfor %}
+{% for r in reminders %}<div class="alert {{ 'alert-danger' if r.late > 0 else 'alert-info' }} py-2"><i class="bi bi-bell"></i> <a href="{{ url_for('ft.animal_detail', aid=r.animal_id) }}">{{ r.tag }}</a>: {{ r.label }} {{ 'was due ' ~ r.late ~ ' day(s) ago (' ~ r.due ~ ')' if r.late > 0 else 'on ' ~ r.due }}</div>{% endfor %}
+<div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-2"><div><h1><i class="bi bi-droplet-half text-success"></i> Dairy: daily milk record</h1>
+  <p class="mb-0">Enter each day's milk, fat and the rate you were paid. Your history, income and dairy profit build up automatically.</p></div>
+  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-green" href="{{ url_for('ft.milk_estimate_page') }}">Milk estimator</a><a class="btn btn-sm btn-outline-green" href="{{ url_for('ft.milk_export') }}"><i class="bi bi-download"></i> Download CSV</a></div></div>
+{% set net = tot.amount - costs30 %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card-sfa"><div class="card-body-sfa"><div class="small text-muted">Milk, last 30 days</div><div class="fs-4 fw-bold">{{ '{:,.1f}'.format(tot.litres) }} L</div><div class="small text-muted">{{ '{:,.1f}'.format(tot.litres / tot.days) if tot.days else 0 }} L per day</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-sfa"><div class="card-body-sfa"><div class="small text-muted">Milk income</div><div class="fs-4 fw-bold">Rs {{ '{:,.0f}'.format(tot.amount) }}</div><div class="small text-muted">avg Rs {{ '%.1f'|format(tot.amount / tot.litres) if tot.litres else 0 }} per litre</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-sfa"><div class="card-body-sfa"><div class="small text-muted">Average fat</div><div class="fs-4 fw-bold">{{ '%.1f'|format(tot.fat) ~ ' %' if tot.fat else '-' }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-sfa"><div class="card-body-sfa"><div class="small text-muted">Dairy profit (30 days)</div><div class="fs-4 fw-bold {{ 'text-success' if net >= 0 else 'text-danger' }}">{{ '' if net >= 0 else '-' }}Rs {{ '{:,.0f}'.format(net|abs) }}</div><div class="small text-muted">after Rs {{ '{:,.0f}'.format(costs30) }} costs</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">Add milk</h2>
+      <form method="post" action="{{ url_for('ft.milk_add') }}" class="row g-2">
+        <div class="col-7"><label class="form-label small" for="m_date">Date</label><input class="form-control form-control-sm" id="m_date" name="milk_date" type="date" max="{{ today }}" value="{{ today }}" required></div>
+        <div class="col-5"><label class="form-label small" for="m_shift">Time</label><select class="form-select form-select-sm" id="m_shift" name="shift"><option value="morning">Morning</option><option value="evening">Evening</option></select></div>
+        {% if animals_active %}<div class="col-12"><label class="form-label small" for="m_a">Animal (optional)</label><select class="form-select form-select-sm" id="m_a" name="animal_id"><option value="">Whole herd</option>{% for a in animals_active %}<option value="{{ a.id }}">{{ a.tag }}</option>{% endfor %}</select></div>{% endif %}
+        <div class="col-4"><label class="form-label small" for="m_l">Litres</label><input class="form-control form-control-sm" id="m_l" name="litres" type="number" step="any" min="0.1" required></div>
+        <div class="col-4"><label class="form-label small" for="m_f">Fat %</label><input class="form-control form-control-sm" id="m_f" name="fat" type="number" step="any" min="0.1" max="12"></div>
+        <div class="col-4"><label class="form-label small" for="m_r">Rs / litre</label><input class="form-control form-control-sm" id="m_r" name="rate" type="number" step="any" min="0.1" placeholder="{{ 'auto' if settings.rate_per_fat else 'rate' }}"></div>
+        <div class="col-12 form-text">{% if settings.rate_per_fat %}Leave the rate empty to use fat x Rs {{ settings.rate_per_fat }}.{% else %}Type the rate your dairy paid, or set a rate per fat point below.{% endif %}</div>
+        <div class="col-12"><button class="btn btn-green btn-sm w-100" type="submit">Save milk</button></div>
+      </form></div></div>
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">My dairy's rate</h2>
+      <form method="post" action="{{ url_for('ft.dairy_settings') }}" class="row g-2">
+        <div class="col-12"><label class="form-label small" for="d_name">Dairy / society name</label><input class="form-control form-control-sm" id="d_name" name="dairy_name" maxlength="60" value="{{ settings.dairy_name }}"></div>
+        <div class="col-12"><label class="form-label small" for="d_rate">Rs per litre for each 1% fat (optional)</label><input class="form-control form-control-sm" id="d_rate" name="rate_per_fat" type="number" step="any" min="0" value="{{ settings.rate_per_fat if settings.rate_per_fat is not none }}">
+          <div class="form-text">Some dairies pay fat x rate. Ask your dairy for its formula; many also use SNF, so always type the real rate when it differs.</div></div>
+        <div class="col-12"><button class="btn btn-outline-green btn-sm" type="submit">Save</button></div></form></div></div>
+    <div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Add a dairy cost</h2>
+      <form method="post" action="{{ url_for('ft.dairy_cost_add') }}" class="row g-2">
+        <div class="col-6"><label class="form-label small" for="c_date">Date</label><input class="form-control form-control-sm" id="c_date" name="cost_date" type="date" max="{{ today }}" value="{{ today }}" required></div>
+        <div class="col-6"><label class="form-label small" for="c_amt">Amount (Rs)</label><input class="form-control form-control-sm" id="c_amt" name="amount" type="number" step="any" min="1" required></div>
+        <div class="col-12"><label class="form-label small" for="c_cat">Category</label><select class="form-select form-select-sm" id="c_cat" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+        <div class="col-12"><input class="form-control form-control-sm" name="note" maxlength="200" placeholder="Note (optional)" aria-label="Note"></div>
+        <div class="col-12"><button class="btn btn-outline-green btn-sm" type="submit">Save cost</button></div></form>
+      {% for c in costs[:6] %}<div class="small d-flex justify-content-between border-top mt-2 pt-1"><span>{{ c.cost_date }} - {{ c.category }}</span><span>Rs {{ '{:,.0f}'.format(c.amount) }}
+        <form method="post" action="{{ url_for('ft.dairy_cost_delete', cid=c.id) }}" class="d-inline"><button class="btn btn-sm btn-link text-danger p-0" aria-label="Delete cost"><i class="bi bi-trash"></i></button></form></span></div>{% endfor %}</div></div>
+  </div>
+  <div class="col-12 col-lg-7">
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">Last 30 days</h2>
+      {% if chart %}<div style="height:220px"><canvas id="milkChart" aria-label="Daily milk litres and income"></canvas></div>{% else %}<p class="text-muted mb-0">No milk entries yet. Add today's milk on the left.</p>{% endif %}</div></div>
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">Daily price list</h2>
+      {% if daily %}<div class="table-responsive" style="max-height:340px;overflow:auto"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th class="text-end">Litres</th><th class="text-end">Fat %</th><th class="text-end">Rs / litre</th><th class="text-end">Income</th></tr></thead><tbody>
+        {% for d in daily %}<tr><td>{{ d.d }}</td><td class="text-end">{{ '%g'|format(d.litres) }}</td><td class="text-end">{{ '%.1f'|format(d.fat) if d.fat else '-' }}</td><td class="text-end">{{ '%.2f'|format(d.amount / d.litres) }}</td><td class="text-end">Rs {{ '{:,.0f}'.format(d.amount) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="text-muted mb-0">Nothing yet.</p>{% endif %}</div></div>
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">Monthly totals</h2>
+      {% for m in monthly %}<div class="d-flex justify-content-between small border-bottom py-1"><span>{{ m.m }}</span><span>{{ '{:,.0f}'.format(m.litres) }} L &middot; Rs {{ '{:,.0f}'.format(m.amount) }}</span></div>{% else %}<span class="text-muted small">Nothing yet.</span>{% endfor %}</div></div>
+    <div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Recent entries</h2>
+      {% for e in entries %}<div class="d-flex justify-content-between align-items-center small border-bottom py-1"><span>{{ e.milk_date }} {{ e.shift }} - {{ '%g'|format(e.litres) }} L{% if e.fat %}, fat {{ '%g'|format(e.fat) }}%{% endif %} @ Rs {{ '%g'|format(e.rate) }}</span>
+        <span>Rs {{ '{:,.0f}'.format(e.amount) }} <form method="post" action="{{ url_for('ft.milk_delete', mid=e.id) }}" class="d-inline" data-confirm="Delete this entry?"><button class="btn btn-sm btn-link text-danger p-0" aria-label="Delete entry"><i class="bi bi-trash"></i></button></form></span></div>{% else %}<span class="text-muted small">Nothing yet.</span>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const chartData = {{ chart|tojson }};
+if (chartData.length && window.Chart) {
+  new Chart(document.getElementById("milkChart"), { data: { labels: chartData.map(r => r.d), datasets: [
+    { type: "bar", label: "Litres", data: chartData.map(r => r.litres), backgroundColor: "#6bbf7a", yAxisID: "y" },
+    { type: "line", label: "Income (Rs)", data: chartData.map(r => r.amount), borderColor: "#e0a526", tension: .25, yAxisID: "y1" }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: "Litres" } }, y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "Rs" } } } } });
+}
+</script>
+{% endblock %}

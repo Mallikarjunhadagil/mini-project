@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}About Us - Smart Farming Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1><i class="bi bi-info-circle text-success"></i> About Smart Farming Assistant</h1>
+  <p>An AI-based agriculture management system built to help farmers make better decisions.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-7"><div class="card-sfa h-100"><div class="card-body-sfa">
+    <div class="card-title mb-2">What it does</div>
+    <ul class="result-list">
+      <li><strong>Weather forecast</strong> - live conditions and a 5-day forecast from Open-Meteo (or OpenWeatherMap if you add a key), with alerts for heavy rain, heat, cold and strong wind.</li>
+      <li><strong>Farm expense records</strong> - store costs per crop in a database and see crop-wise, monthly and yearly charts.</li>
+      <li><strong>Crop market prices</strong> - mandi prices from Agmarknet via data.gov.in, with price changes between updates.</li>
+      <li><strong>Disease detection</strong> - a CNN (MobileNetV2) trained on the PlantVillage dataset reads a leaf photo.</li>
+      <li><strong>Crop recommendation</strong> - a Random Forest model suggests crops from soil nutrients, pH, rainfall, temperature and humidity.</li>
+    </ul>
+  </div></div></div>
+  <div class="col-12 col-lg-5"><div class="card-sfa h-100"><div class="card-body-sfa">
+    <div class="card-title mb-2">Technology</div>
+    <p class="mb-1"><strong>Frontend:</strong> HTML, CSS, JavaScript, Bootstrap, Chart.js</p>
+    <p class="mb-1"><strong>Backend:</strong> Python, Flask, SQLite</p>
+    <p class="mb-1"><strong>Machine learning:</strong> scikit-learn, TensorFlow / Keras, Pandas, NumPy</p>
+    <p class="mb-0"><strong>Data sources:</strong> Open-Meteo / OpenWeatherMap, Agmarknet (data.gov.in), PlantVillage (for training)</p>
+  </div></div></div>
+</div>
+
+<div class="card-sfa mb-4"><div class="card-body-sfa">
+  <div class="card-title mb-3">Current status of each module</div>
+  <div id="status"><p class="text-muted mb-0">Checking...</p></div>
+</div></div>
+
+<div class="alert-sfa warning"><i class="bi bi-translate"></i>
+  <div>Language: use the English | ಕನ್ನಡ switch in the top bar. Disease treatment advice stays in English, and the Kannada wording has not yet been reviewed by a native speaker.</div></div>
+
+<div class="alert-sfa warning"><i class="bi bi-exclamation-triangle-fill"></i>
+  <div>The advice here is meant to support, not replace, local expertise. Confirm disease diagnoses and chemical treatments with your local Krishi Vigyan Kendra (KVK) or agriculture officer.</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch("/api/status").then(r => r.json()).then(s => {
+  const row = (name, ok, text, goodLabel = "Live", badLabel = "Demo") => `<div class="d-flex gap-2 align-items-start mb-2">
+    <span class="badge ${ok ? "text-bg-success" : "text-bg-warning"}">${ok ? goodLabel : badLabel}</span><div><strong>${name}</strong> - ${text}</div></div>`;
+  setHTML("status",
+    row("Weather", s.weather.mode === "live", s.weather.mode === "live" ? `using the ${escapeHtml(s.weather.provider)} API.` : "DEMO_MODE is on; showing labelled sample data.") +
+    row("Market prices", s.market.mode === "live", s.market.mode === "live" ? "using Agmarknet via data.gov.in." : `${escapeHtml(s.market.reason)}; showing labelled sample data.`) +
+    row("Disease detection", s.disease.ready, s.disease.ready ? `CNN model loaded (${s.disease.classes} classes).` : escapeHtml(s.disease.problem || "model not set up."), "Live", "Not set up") +
+    row("Crop recommendation", !s.crop.synthetic, `Random Forest, ${s.crop.accuracy}% hold-out accuracy, trained on ${escapeHtml(s.crop.source)}.`, "Real data", "Synthetic data"));
+}).catch(() => setHTML("status", errorHTML("Could not read module status.")));
+</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "farmconnect/fc_base.html" %}
+{% block title %}{{ 'Edit listing' if editing else 'Add a new product' }}{% endblock %}
+{% block fc_content %}
+<section class="fc-section tight"><div class="fc-wrap" style="max-width:860px">
+  <a class="small" href="{{ url_for('fc.dashboard') }}">&larr; Back to dashboard</a>
+  <div class="fc-card fc-card-pad p-md-4 mt-2">
+    <h1 class="h3 fw-bold mb-1">{{ 'Edit listing' if editing else 'Add a new product' }}</h1>
+    <p class="fc-muted">Buyers see exactly what you enter here, so be accurate with quantity, price and quality.</p>
+    <form method="post" enctype="multipart/form-data" class="row g-3" novalidate>
+      <div class="col-md-7"><label class="form-label" for="name">Product name *</label><input class="form-control" id="name" name="name" required maxlength="80" value="{{ form.get('name','') }}" placeholder="e.g. Hybrid tomato"></div>
+      <div class="col-md-5"><label class="form-label" for="category">Category *</label><select class="form-select" id="category" name="category" required><option value="">Choose...</option>
+        {% for c in categories %}<option {{ 'selected' if form.get('category') == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="quantity">Quantity *</label><input class="form-control" id="quantity" name="quantity" inputmode="decimal" required value="{{ form.get('quantity','') }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="unit">Unit</label><select class="form-select" id="unit" name="unit">{% for u in units %}<option {{ 'selected' if form.get('unit','kg') == u }}>{{ u }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="price">Price (&#8377; per kg) *</label><input class="form-control" id="price" name="price" inputmode="decimal" required value="{{ form.get('price','') }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="min_order">Min. order (kg)</label><input class="form-control" id="min_order" name="min_order" inputmode="decimal" value="{{ form.get('min_order', 1) }}"></div>
+      <div class="col-md-4"><label class="form-label" for="harvest_date">Harvest date</label><input class="form-control" id="harvest_date" name="harvest_date" type="date" max="{{ today }}" value="{{ form.get('harvest_date') or '' }}"></div>
+      <div class="col-md-4"><label class="form-label" for="grade">Quality grade</label><select class="form-select" id="grade" name="grade">{% for g, d in grades.items() %}<option value="{{ g }}" {{ 'selected' if form.get('grade','A') == g }}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label" for="district">Farm district / city *</label><select class="form-select" id="district" name="district"><option value="">Choose...</option>{% for d in places %}<option {{ 'selected' if form.get('district') == d }}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label" for="village">Village / farm location</label><input class="form-control" id="village" name="village" maxlength="80" value="{{ form.get('village','') }}"></div>
+      <div class="col-12"><label class="form-label" for="description">Description</label><textarea class="form-control" id="description" name="description" rows="4" maxlength="1500" placeholder="Variety, how it was grown, packing, storage, anything a buyer should know.">{{ form.get('description','') }}</textarea></div>
+
+      <div class="col-12"><label class="form-label" for="photos">Photographs (up to 5, JPG / PNG / WebP, 5 MB each)</label>
+        <input class="form-control" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <div class="fc-help">Use real photos of this harvest. Listings with clear photos get more requests.</div></div>
+      {% if images %}<div class="col-12"><div class="form-label">Current photos</div><div class="d-flex flex-wrap gap-3">
+        {% for im in images %}<label class="text-center small"><img class="rounded" style="width:96px;height:72px;object-fit:cover" src="{{ url_for('fc.media', kind='products', filename=im.filename) }}" alt="Photo {{ loop.index }}"><br>
+          <input type="checkbox" name="remove_{{ im.id }}" value="1"> Remove</label>{% endfor %}</div></div>{% endif %}
+
+      <div class="col-12 d-flex gap-2 flex-wrap">
+        <button class="fc-btn fc-btn-primary" type="submit">{{ 'Save changes' if editing else 'Publish product' }}</button>
+        <a class="fc-btn fc-btn-outline" href="{{ url_for('fc.dashboard') }}">Cancel</a></div>
+    </form>
+  </div>
+</div></section>
+{% endblock %}

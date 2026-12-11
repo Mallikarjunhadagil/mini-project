@@ -1,0 +1,6 @@
+<ul class="nav nav-pills mb-3 gap-1" aria-label="Farm Money sections">
+  <li class="nav-item"><a class="nav-link {{ 'active' if active == 'expenses' }}" href="{{ url_for('expenses_page') }}"><i class="bi bi-wallet2"></i> Invested (expenses)</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if active == 'profit' }}" href="{{ url_for('ft.profit_page') }}"><i class="bi bi-cash-coin"></i> Profit</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if active == 'production' }}" href="{{ url_for('ft.production_page') }}"><i class="bi bi-basket"></i> Production</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if active == 'dairy' }}" href="{{ url_for('ft.dairy_page') }}"><i class="bi bi-droplet-half"></i> Dairy (milk)</a></li>
+</ul>

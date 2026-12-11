@@ -1,0 +1,6 @@
+<ul class="nav nav-tabs mb-3 small" aria-label="Dairy sections">
+  <li class="nav-item"><a class="nav-link {{ 'active' if sub == 'milk' }}" href="{{ url_for('ft.dairy_page') }}">Milk record</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if sub == 'animals' }}" href="{{ url_for('ft.animals_page') }}">Animals</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if sub == 'payments' }}" href="{{ url_for('ft.payments_page') }}">Dairy payments</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if sub == 'fodder' }}" href="{{ url_for('ft.fodder_page') }}">Fodder planner</a></li>
+</ul>

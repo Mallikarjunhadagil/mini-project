@@ -1,0 +1,28 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge as bdg, verified, avatar, product_image with context %}
+{% block title %}Admin{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4">
+  <h1 class="h3 fw-bold mb-3">Administration</h1>
+  <div class="fc-card fc-card-pad mb-4">
+    <h2 class="fc-card-title"><i class="bi bi-people"></i> People</h2>
+    <form class="d-flex gap-2 mb-3" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name, e-mail or business" aria-label="Search people"><button class="fc-btn fc-btn-outline" type="submit">Search</button></form>
+    <div class="fc-scroll"><table class="fc-table"><thead><tr><th>Name</th><th>Role</th><th>Business</th><th>District</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for u in users %}<tr><td>{{ u.name }}<div class="small fc-muted">{{ u.email }}</div></td><td>{{ u.role }}</td><td>{{ u.business_name }} <span class="small fc-muted">{{ u.business_type }}</span></td><td>{{ u.district }}</td>
+      <td>{{ verified(u.verified) }}</td>
+      <td><form method="post" action="{{ url_for('fc.admin_verify', uid=u.id) }}"><button class="fc-btn fc-btn-outline fc-btn-sm" type="submit">{{ 'Remove verification' if u.verified else 'Verify' }}</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="fc-muted">No one found.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="fc-card fc-card-pad">
+    <h2 class="fc-card-title"><i class="bi bi-flag"></i> Reported listings</h2>
+    {% for r in reports %}<div class="fc-match d-flex justify-content-between gap-3 flex-wrap">
+      <div><div class="fw-semibold">{{ r.product_name or 'Deleted listing' }} <span class="fc-muted fw-normal">by {{ r.farmer_name or '-' }}</span></div>
+        <div class="small">{{ r.reason }}{% if r.details %}: {{ r.details }}{% endif %}</div><div class="small fc-muted">Reported by {{ r.reporter }} &middot; {{ r.created_at[:16] }} &middot; {{ r.status }}</div></div>
+      <div class="d-flex gap-2 align-items-start">
+        {% if r.product_id and r.product_status == 'active' %}<form method="post" action="{{ url_for('fc.admin_product_pause', pid=r.product_id) }}"><button class="fc-btn fc-btn-outline fc-btn-sm" type="submit">Pause listing</button></form>{% endif %}
+        {% if r.status == 'open' %}<form method="post" action="{{ url_for('fc.admin_report_resolve', rid=r.id) }}"><button class="fc-btn fc-btn-primary fc-btn-sm" type="submit">Mark resolved</button></form>{% endif %}</div>
+    </div>{% else %}<div class="fc-empty"><i class="bi bi-flag"></i>No reports.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Profit - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% include "_money_tabs.html" %}
+<div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-2"><div><h1><i class="bi bi-cash-coin text-success"></i> Farm Money: invested vs profit</h1>
+  <p class="mb-0">Everything you spent against everything you earned: Farm Connect orders, local sales and milk.</p></div>
+  <form method="get" class="d-flex gap-2"><select class="form-select form-select-sm" name="period" aria-label="Period" onchange="this.form.submit()">{% for k, v in periods.items() %}<option value="{{ k }}" {{ 'selected' if k == period }}>{{ v }}</option>{% endfor %}</select></form></div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card-sfa"><div class="card-body-sfa"><div class="small text-muted">Invested (crops + dairy)</div><div class="fs-3 fw-bold">Rs {{ '{:,.0f}'.format(totals.cost) }}</div></div></div></div>
+  <div class="col-md-4"><div class="card-sfa"><div class="card-body-sfa"><div class="small text-muted">Returns (all sales + milk)</div><div class="fs-3 fw-bold">Rs {{ '{:,.0f}'.format(totals.returns) }}</div></div></div></div>
+  <div class="col-md-4"><div class="card-sfa"><div class="card-body-sfa"><div class="small text-muted">{{ 'Profit' if totals.profit >= 0 else 'Loss' }}</div><div class="fs-3 fw-bold {{ 'text-success' if totals.profit >= 0 else 'text-danger' }}">Rs {{ '{:,.0f}'.format(totals.profit|abs) }}</div></div></div></div>
+</div>
+<div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">Crops</h2>
+{% if rows %}<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Crop</th><th class="text-end">Invested</th><th class="text-end">Farm Connect sales</th><th class="text-end">Local sales</th><th class="text-end">Profit / loss</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{ r.crop }}</td><td class="text-end">Rs {{ '{:,.0f}'.format(r.cost) }}</td><td class="text-end">Rs {{ '{:,.0f}'.format(r.fc) }}</td><td class="text-end">Rs {{ '{:,.0f}'.format(r.local) }}</td>
+    <td class="text-end fw-bold {{ 'text-success' if r.profit >= 0 else 'text-danger' }}">{{ '' if r.profit >= 0 else '-' }}Rs {{ '{:,.0f}'.format(r.profit|abs) }}</td></tr>{% endfor %}
+  <tr class="table-light fw-bold"><td>Crops total</td><td class="text-end">Rs {{ '{:,.0f}'.format(crop_t.cost) }}</td><td colspan="2" class="text-end">Rs {{ '{:,.0f}'.format(crop_t.returns) }}</td><td class="text-end">{{ '' if crop_t.profit >= 0 else '-' }}Rs {{ '{:,.0f}'.format(crop_t.profit|abs) }}</td></tr></tbody></table></div>
+{% else %}<p class="mb-0 text-muted">Nothing in this period. Add costs on the <a href="{{ url_for('expenses_page') }}">Invested</a> tab and record sales below.</p>{% endif %}
+<p class="small text-muted mt-2 mb-0">Crops are matched by name: an expense for "Tomato" lines up with sales of "Tomato".</p></div></div>
+<div class="card-sfa mb-3"><div class="card-body-sfa d-flex flex-wrap justify-content-between align-items-center gap-2"><div><h2 class="h6 fw-bold mb-1">Dairy</h2>
+  <div class="small">{{ '{:,.0f}'.format(dairy.litres) }} litres &middot; Milk income Rs {{ '{:,.0f}'.format(dairy.milk) }} &middot; {% if dairy.cattle_sold %}Cattle sold Rs {{ '{:,.0f}'.format(dairy.cattle_sold) }} &middot; {% endif %}{% if dairy.cattle_bought %}Cattle bought Rs {{ '{:,.0f}'.format(dairy.cattle_bought) }} &middot; {% endif %} Dairy costs Rs {{ '{:,.0f}'.format(dairy.cost) }}</div></div>
+  <div class="fs-5 fw-bold {{ 'text-success' if dairy.profit >= 0 else 'text-danger' }}">{{ '' if dairy.profit >= 0 else '-' }}Rs {{ '{:,.0f}'.format(dairy.profit|abs) }}</div>
+  <a class="btn btn-sm btn-outline-green" href="{{ url_for('ft.dairy_page') }}">Open Dairy</a></div></div>
+<div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Sold somewhere else? Record a sale</h2>
+  <p class="small text-muted">Local market, mandi, neighbour or shop: add it here so your profit is complete.</p>
+  <form method="post" action="{{ url_for('ft.sale_add') }}" class="row g-2 align-items-end">
+    <div class="col-6 col-md-3"><label class="form-label small" for="s_crop">Crop</label><input class="form-control form-control-sm" id="s_crop" name="crop" required maxlength="60"></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="s_qty">Quantity</label><input class="form-control form-control-sm" id="s_qty" name="quantity" type="number" step="any" min="0.01" required></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="s_unit">Unit</label><select class="form-select form-select-sm" id="s_unit" name="unit"><option>kg</option><option>quintal</option><option>tonne</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="s_price">Price per unit (Rs)</label><input class="form-control form-control-sm" id="s_price" name="price" type="number" step="any" min="0.01" required></div>
+    <div class="col-6 col-md-3"><label class="form-label small" for="s_place">Sold at</label><select class="form-select form-select-sm" id="s_place" name="place"><option>Local market</option><option>Mandi / APMC</option><option>Neighbour / villager</option><option>Shop / trader</option><option>Other</option></select></div>
+    <div class="col-6 col-md-3"><label class="form-label small" for="s_date">Date</label><input class="form-control form-control-sm" id="s_date" name="sale_date" type="date" max="{{ today }}" value="{{ today }}" required></div>
+    <div class="col-12 col-md-6"><label class="form-label small" for="s_note">Note (optional)</label><input class="form-control form-control-sm" id="s_note" name="note" maxlength="200"></div>
+    <div class="col-12 col-md-3"><button class="btn btn-green btn-sm w-100" type="submit">Save sale</button></div>
+  </form>
+  {% if sales %}<div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0"><thead><tr><th>Date</th><th>Crop</th><th>Quantity</th><th>Price</th><th class="text-end">Amount</th><th>Sold at</th><th></th></tr></thead><tbody>
+    {% for s in sales %}<tr><td>{{ s.sale_date }}</td><td>{{ s.crop|title }}</td><td>{{ '%g'|format(s.quantity) }} {{ s.unit }}</td><td>Rs {{ '%g'|format(s.price) }}/{{ s.unit }}</td><td class="text-end">Rs {{ '{:,.0f}'.format(s.amount) }}</td><td>{{ s.place }}</td>
+      <td><form method="post" action="{{ url_for('ft.sale_delete', sid=s.id) }}" data-confirm="Delete this sale?"><button class="btn btn-sm btn-link text-danger p-0" aria-label="Delete sale"><i class="bi bi-trash"></i></button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div></div>
+{% endblock %}

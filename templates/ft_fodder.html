@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Fodder planner - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% include "_money_tabs.html" %}
+{% set sub = 'fodder' %}{% include "_dairy_tabs.html" %}
+<div class="page-head"><h1>Fodder and feed planner</h1><p class="mb-0">A rough daily and monthly feed plan and cost per litre of milk.</p></div>
+<div class="row g-3"><div class="col-12 col-lg-5"><div class="card-sfa"><div class="card-body-sfa">
+  <form method="post" class="row g-2">
+    <div class="col-6"><label class="form-label small" for="f_n">Animals in milk</label><input class="form-control form-control-sm" id="f_n" name="animals" type="number" min="1" required value="{{ form.get('animals','') }}"></div>
+    <div class="col-6"><label class="form-label small" for="f_w">Body weight (kg)</label><input class="form-control form-control-sm" id="f_w" name="weight" type="number" step="any" min="50" required value="{{ form.get('weight','') }}"></div>
+    <div class="col-12"><label class="form-label small" for="f_m">Milk per animal per day (L)</label><input class="form-control form-control-sm" id="f_m" name="milk" type="number" step="any" min="0" required value="{{ form.get('milk','') }}"></div>
+    <div class="col-4"><label class="form-label small" for="f_g">Green Rs/kg</label><input class="form-control form-control-sm" id="f_g" name="green" type="number" step="any" min="0" required value="{{ form.get('green','') }}"></div>
+    <div class="col-4"><label class="form-label small" for="f_d">Dry Rs/kg</label><input class="form-control form-control-sm" id="f_d" name="dry" type="number" step="any" min="0" required value="{{ form.get('dry','') }}"></div>
+    <div class="col-4"><label class="form-label small" for="f_c">Concentrate Rs/kg</label><input class="form-control form-control-sm" id="f_c" name="conc" type="number" step="any" min="0" required value="{{ form.get('conc','') }}"></div>
+    <div class="col-12"><button class="btn btn-green btn-sm w-100" type="submit">Plan feed</button></div></form></div></div></div>
+  <div class="col-12 col-lg-7">{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  {% if plan %}<div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Plan</h2><table class="table table-sm"><thead><tr><th></th><th class="text-end">Green</th><th class="text-end">Dry</th><th class="text-end">Concentrate</th></tr></thead><tbody>
+    <tr><td>Per animal / day (kg)</td><td class="text-end">{{ plan.per_animal.green }}</td><td class="text-end">{{ plan.per_animal.dry }}</td><td class="text-end">{{ plan.per_animal.concentrate }}</td></tr>
+    <tr><td>Herd / day (kg)</td><td class="text-end">{{ plan.herd_day.green }}</td><td class="text-end">{{ plan.herd_day.dry }}</td><td class="text-end">{{ plan.herd_day.concentrate }}</td></tr>
+    <tr><td>Herd / month (kg)</td><td class="text-end">{{ plan.herd_month.green }}</td><td class="text-end">{{ plan.herd_month.dry }}</td><td class="text-end">{{ plan.herd_month.concentrate }}</td></tr></tbody></table>
+  <p class="mb-2">Feed cost: <strong>Rs {{ '{:,}'.format(plan.cost_day) }}</strong> per day, <strong>Rs {{ '{:,}'.format(plan.cost_month) }}</strong> per month{% if plan.cost_per_litre %}, about <strong>Rs {{ plan.cost_per_litre }}</strong> per litre of milk{% endif %}.</p>
+  <p class="small text-muted mb-0">General guideline only (dry matter about 3% of body weight, concentrate about 1 kg plus 0.4 kg per litre). Ask your vet or dairy extension officer for your animals' exact diet.</p></div></div>{% endif %}</div></div>
+{% endblock %}

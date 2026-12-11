@@ -1,0 +1,21 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import badge, verified, avatar, product_image with context %}
+{% from "farmconnect/_macros.html" import product_card with context %}
+{% block title %}{{ f.name }}{% endblock %}
+{% block fc_content %}
+<div class="fc-wrap py-4">
+  <div class="fc-card fc-card-pad d-flex gap-3 align-items-center flex-wrap mb-4">
+    {{ avatar(f.name, f.photo, 'lg') }}
+    <div class="flex-grow-1"><h1 class="h3 fw-bold mb-1">{{ f.name }}</h1>
+      <div class="fc-muted"><i class="bi bi-geo-alt"></i> {{ f.village ~ ', ' if f.village }}{{ f.district or 'Location not added' }}</div>
+      <div class="mt-1">{{ verified(f.verified) }}</div>
+      {% if rating.n %}<div class="mt-1"><span style="color:#e0a526">{{ '★' * (rating.avg|round|int) }}</span><span style="color:#cfd8d0">{{ '★' * (5 - (rating.avg|round|int)) }}</span> <strong>{{ '%.1f'|format(rating.avg) }}</strong> <span class="fc-muted small">({{ rating.n }} review{{ 's' if rating.n != 1 }})</span></div>{% endif %}
+      {% if f.bio %}<p class="mt-2 mb-0">{{ f.bio }}</p>{% endif %}</div>
+    <div class="text-end"><div class="fc-num h4 mb-0">{{ completed }}</div><div class="small fc-muted">completed orders</div><div class="small fc-muted">Member since {{ f.created_at[:10] }}</div></div>
+  </div>
+  <h2 class="h5 fw-bold mb-3">Active listings</h2>
+  <div class="fc-grid">{% for p in listings %}{{ product_card(p, p.quantity * FC_UNITS.get(p.unit, 1), none, user) }}{% else %}<div class="fc-empty">No active listings right now.</div>{% endfor %}</div>
+  {% if reviews %}<h2 class="h5 fw-bold mt-4 mb-3">Buyer reviews</h2>
+  {% for r in reviews %}<div class="fc-card fc-card-pad mb-2"><span style="color:#e0a526">{{ '★' * r.rating }}</span><span style="color:#cfd8d0">{{ '★' * (5 - r.rating) }}</span> <strong>{{ r.who }}</strong> <span class="fc-muted small">{{ r.created_at[:10] }}</span>{% if r.comment %}<div>{{ r.comment }}</div>{% endif %}</div>{% endfor %}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Production - Smart Farming Assistant{% endblock %}
+{% block content %}
+{% include "_money_tabs.html" %}
+<div class="page-head"><h1><i class="bi bi-basket text-success"></i> Production record</h1>
+  <p class="mb-0">Everything you grew and milked: how much, from how much land, how much was sold, kept at home, or is still in stock.</p></div>
+<form class="mb-3 d-flex gap-2 align-items-center" method="get"><label class="small" for="per">Period</label>
+  <select id="per" name="period" class="form-select form-select-sm w-auto" onchange="this.form.submit()">{% for k, v in periods.items() %}<option value="{{ k }}" {{ 'selected' if k == period }}>{{ v }}</option>{% endfor %}</select></form>
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">Record a harvest</h2>
+      <form method="post" action="{{ url_for('ft.harvest_add') }}" class="row g-2">
+        <div class="col-7"><label class="form-label small" for="h_c">Crop</label><input class="form-control form-control-sm" id="h_c" name="crop" maxlength="60" required placeholder="e.g. tomato"></div>
+        <div class="col-5"><label class="form-label small" for="h_d">Date</label><input class="form-control form-control-sm" id="h_d" name="harvest_date" type="date" max="{{ today }}" value="{{ today }}" required></div>
+        <div class="col-6"><label class="form-label small" for="h_q">Quantity harvested</label><input class="form-control form-control-sm" id="h_q" name="quantity" type="number" step="any" min="0.01" required></div>
+        <div class="col-6"><label class="form-label small" for="h_u">Unit</label><select class="form-select form-select-sm" id="h_u" name="unit"><option>kg</option><option>quintal</option><option>tonne</option></select></div>
+        <div class="col-6"><label class="form-label small" for="h_a">Land (acre, optional)</label><input class="form-control form-control-sm" id="h_a" name="area" type="number" step="any" min="0.01"></div>
+        <div class="col-6"><label class="form-label small" for="h_h">Kept at home (same unit)</label><input class="form-control form-control-sm" id="h_h" name="home_use" type="number" step="any" min="0" value="0"></div>
+        <div class="col-12"><input class="form-control form-control-sm" name="note" maxlength="200" placeholder="Note (optional)" aria-label="Note"></div>
+        <div class="col-12"><button class="btn btn-green btn-sm w-100" type="submit">Save harvest</button></div>
+      </form></div></div>
+    <div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Milk produced</h2>
+      <div class="fs-4 fw-bold">{{ '{:,.1f}'.format(milk.l) }} litres</div>
+      <div class="small text-muted">on {{ milk.days }} days &middot; worth Rs {{ '{:,.0f}'.format(milk.amt) }}</div>
+      {% if by_month %}<table class="table table-sm mt-2 mb-0"><tbody>{% for m in by_month %}<tr><td>{{ m.m }}</td><td class="text-end">{{ '{:,.0f}'.format(m.l) }} L</td></tr>{% endfor %}</tbody></table>{% endif %}
+      {% if per_animal %}<h3 class="h6 mt-3">Per animal</h3><table class="table table-sm mb-0"><tbody>{% for a in per_animal %}<tr><td>{{ a.tag }}</td><td class="text-end">{{ '{:,.0f}'.format(a.l) }} L</td></tr>{% endfor %}</tbody></table>{% endif %}
+      <a class="btn btn-sm btn-outline-green mt-2" href="{{ url_for('ft.dairy_page') }}">Open milk record</a></div></div>
+  </div>
+  <div class="col-12 col-lg-7">
+    <div class="card-sfa mb-3"><div class="card-body-sfa"><h2 class="h6 fw-bold">Crops: produced, sold and in stock</h2>
+      {% if rows %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Crop</th><th class="text-end">Produced (period)</th><th class="text-end">Per acre</th><th class="text-end">Sold (all time)</th><th class="text-end">In hand</th></tr></thead><tbody>
+      {% for r in rows %}<tr><td class="text-capitalize">{{ r.crop }}</td><td class="text-end">{{ '{:,.0f}'.format(r.period_kg) }} kg</td>
+        <td class="text-end">{% if r.per_acre %}{{ '{:,.0f}'.format(r.per_acre) }} kg{% if r.typical %}<div class="small text-muted">typical {{ '{:,.0f}'.format(r.typical) }}</div>{% endif %}{% else %}-{% endif %}</td>
+        <td class="text-end">{{ '{:,.0f}'.format(r.sold) }} kg</td><td class="text-end {{ 'text-danger' if r.in_hand < 0 }}">{{ '{:,.0f}'.format(r.in_hand) }} kg</td></tr>{% endfor %}</tbody></table></div>
+      <p class="small text-muted mt-2 mb-0">In hand = harvested - kept at home - sold (local sales + completed Farm Connect orders). A negative number means sales were recorded that are not matched by a harvest record. "Typical" is a general national guide, not a measurement.</p>
+      {% else %}<p class="text-muted mb-0">No harvests yet. Record your first one on the left.</p>{% endif %}</div></div>
+    {% if harvests %}<div class="card-sfa"><div class="card-body-sfa"><h2 class="h6 fw-bold">Harvest history</h2><div class="table-responsive"><table class="table table-sm align-middle mb-0"><tbody>
+      {% for h in harvests %}<tr><td>{{ h.harvest_date }}</td><td class="text-capitalize">{{ h.crop }}</td><td class="text-end">{{ '{:,.0f}'.format(h.quantity_kg) }} kg</td><td class="small text-muted">{{ h.note }}</td>
+        <td class="text-end"><form method="post" action="{{ url_for('ft.harvest_delete', hid=h.id) }}" onsubmit="return confirm('Delete this record?')"><button class="btn btn-sm btn-link text-danger p-0" aria-label="Delete harvest"><i class="bi bi-trash"></i></button></form></td></tr>{% endfor %}</tbody></table></div></div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

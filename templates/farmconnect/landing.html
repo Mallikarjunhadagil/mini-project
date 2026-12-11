@@ -1,0 +1,140 @@
+{% extends "farmconnect/fc_base.html" %}
+{% from "farmconnect/_macros.html" import product_card, photo_slot with context %}
+{% block title %}From Our Farms to Your Business{% endblock %}
+{% block fc_content %}
+{% set hero = photo('hero') %}
+<section class="fc-hero {{ '' if hero else 'nophoto' }}">
+  {% if hero %}<img class="fc-hero-bg" src="{{ hero.url }}" alt="{{ hero.alt }}" fetchpriority="high">{% endif %}
+  <div class="fc-wrap">
+    <span class="fc-eyebrow">Farm-to-business marketplace</span>
+    <h1>From Our Farms to Your Business</h1>
+    <p class="lead">Connect directly with farmers. Discover fresh agricultural produce, negotiate better prices and build reliable supply relationships.</p>
+    <div class="fc-hero-actions">
+      <a class="fc-btn fc-btn-accent" href="{{ url_for('fc.marketplace') }}"><i class="bi bi-search"></i> Explore Products</a>
+      {% if user and user['role'] == 'farmer' %}
+        <a class="fc-btn fc-btn-light" href="{{ url_for('fc.product_new') }}"><i class="bi bi-plus-circle"></i> List a Product</a>
+        <a class="fc-link-quiet" href="{{ url_for('fc.dashboard') }}">Go to my farmer dashboard &rarr;</a>
+      {% elif user %}
+        <a class="fc-btn fc-btn-light" href="{{ url_for('fc.dashboard') }}"><i class="bi bi-speedometer2"></i> My Dashboard</a>
+        <a class="fc-link-quiet" href="{{ url_for('fc.requests_list') }}">My requests &rarr;</a>
+      {% else %}
+      <a class="fc-btn fc-btn-light" href="{{ url_for('fc.join', role='farmer') }}"><i class="bi bi-person-plus"></i> Join as a Farmer</a>
+      <a class="fc-link-quiet" href="{{ url_for('fc.join', role='buyer') }}">Register as a Business Buyer &rarr;</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="fc-wrap">
+  <div class="fc-stats" aria-label="Farm Connect in numbers">
+    <div class="fc-card fc-stat"><span class="ico"><i class="bi bi-person-check"></i></span><div><div class="n fc-num">{{ stats.farmers }}</div><div class="l">Farmers Registered</div></div></div>
+    <div class="fc-card fc-stat"><span class="ico"><i class="bi bi-basket2"></i></span><div><div class="n fc-num">{{ stats.products }}</div><div class="l">Products Available</div></div></div>
+    <div class="fc-card fc-stat"><span class="ico"><i class="bi bi-shop"></i></span><div><div class="n fc-num">{{ stats.buyers }}</div><div class="l">Business Buyers</div></div></div>
+    <div class="fc-card fc-stat"><span class="ico"><i class="bi bi-check2-circle"></i></span><div><div class="n fc-num">{{ stats.orders }}</div><div class="l">Orders Completed</div></div></div>
+  </div>
+  {% if stats.demo %}<p class="small fc-muted mt-2 mb-0">These numbers come from the database and include demo records.</p>
+  {% elif not (stats.farmers or stats.products or stats.buyers) %}
+    <p class="small fc-muted mt-2 mb-0">Farm Connect is new, so the counts start at zero. They grow as real farmers and buyers join.</p>{% endif %}
+</div>
+
+<section class="fc-section" id="featured">
+  <div class="fc-wrap">
+    <div class="fc-section-head"><h2>Fresh from the farm</h2><p>The newest listings, posted directly by farmers.</p></div>
+    {% if featured %}
+      <div class="fc-grid">
+        {% for p in featured %}{{ product_card(p, p.quantity * FC_UNITS.get(p.unit, 1), None, user) }}{% endfor %}
+      </div>
+      <div class="mt-4"><a class="fc-btn fc-btn-outline" href="{{ url_for('fc.marketplace') }}">See all products &rarr;</a></div>
+    {% else %}
+      <div class="fc-card fc-empty"><i class="bi bi-basket2"></i>
+        <p class="mb-2"><strong>No products have been listed yet.</strong></p>
+        {% if user and user['role'] == 'farmer' %}<p class="mb-3">List your produce in a few minutes so buyers can find you.</p>
+        <a class="fc-btn fc-btn-primary" href="{{ url_for('fc.product_new') }}">List your first product</a>
+        {% elif user %}<p class="mb-3">Farmers are adding produce. Post a requirement from your dashboard.</p>
+        <a class="fc-btn fc-btn-primary" href="{{ url_for('fc.dashboard') }}">My Dashboard</a>
+        {% else %}<p class="mb-3">Be the first: farmers can list their produce in a few minutes.</p>
+        <a class="fc-btn fc-btn-primary" href="{{ url_for('fc.join', role='farmer') }}">Join as a Farmer</a>{% endif %}</div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="fc-section alt" id="how">
+  <div class="fc-wrap">
+    <div class="fc-section-head"><h2>How Farm Connect works</h2><p>No middlemen between the field and the kitchen. You agree price and quantity directly.</p></div>
+    <div class="row g-4">
+      <div class="col-lg-6"><h3 class="h5 mb-3"><i class="bi bi-person-workspace text-success"></i> For farmers</h3>
+        <div class="fc-steps">
+          <div class="fc-card fc-step"><div><h3>List your produce</h3><p>Add photos, quantity, price per kg, harvest date and quality grade.</p></div></div>
+          <div class="fc-card fc-step"><div><h3>Receive purchase requests</h3><p>Accept, reject or counter with your own price. Chat or use WhatsApp.</p></div></div>
+          <div class="fc-card fc-step"><div><h3>Arrange pickup or delivery</h3><p>Confirm the order and mark it complete when the produce is handed over.</p></div></div>
+        </div></div>
+      <div class="col-lg-6"><h3 class="h5 mb-3"><i class="bi bi-shop text-success"></i> For restaurants, hotels, supermarkets and godowns</h3>
+        <div class="fc-steps">
+          <div class="fc-card fc-step"><div><h3>Search or post a requirement</h3><p>Filter by crop, price, quantity and distance, or say exactly what you need.</p></div></div>
+          <div class="fc-card fc-step"><div><h3>Negotiate directly</h3><p>Send a purchase request, make a counter-offer and talk to the farmer.</p></div></div>
+          <div class="fc-card fc-step"><div><h3>Confirm and track the order</h3><p>Every order has a clear status from confirmed to completed.</p></div></div>
+        </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="fc-section">
+  <div class="fc-wrap">
+    <div class="fc-section-head"><h2>Built for bulk buyers</h2><p>Whether you cook, stock shelves or store grain, source straight from the grower.</p></div>
+    <div class="row g-3">
+      {% for slot, icon, title, text in [
+        ('chef', 'bi-egg-fried', 'Restaurants and hotels', 'Fresh vegetables and fruit at the quality your kitchen needs.'),
+        ('crates', 'bi-cart4', 'Supermarkets', 'Steady supply in crate quantities with clear grades.'),
+        ('wholesale_market', 'bi-truck', 'Wholesalers', 'Source larger lots directly and skip a step in the chain.'),
+        ('warehouse', 'bi-building', 'Godowns and warehouses', 'Bulk grains, pulses and oilseeds by the tonne.')] %}
+      <div class="col-sm-6 col-lg-3"><div class="fc-card fc-aud">
+        {% set ph = photo(slot) %}
+        <div class="fc-photo">{% if ph %}<img src="{{ ph.url }}" alt="{{ ph.alt }}" loading="lazy">{% else %}<div class="fc-photo-fallback" role="img" aria-label="{{ title }}"><i class="bi {{ icon }}"></i></div>{% endif %}</div>
+        <div class="body"><h3>{{ title }}</h3><p>{{ text }}</p></div></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% set band = [('field_work', 'Grown in the field', 'wide'), ('tomato_harvest', 'Tomato harvest', ''), ('onion_harvest', 'Onion harvest', ''),
+               ('vegetable_farm', 'Vegetable farms', ''), ('transport', 'On the move', ''), ('loading', 'Loaded for market', 'wide')] %}
+{% if photo('field_work') or photo('tomato_harvest') or photo('onion_harvest') or photo('vegetable_farm') or photo('transport') or photo('loading') %}
+<section class="fc-section tight alt">
+  <div class="fc-wrap">
+    <div class="fc-section-head"><h2>From soil to supply chain</h2></div>
+    <div class="fc-mosaic">
+      {% for slot, cap, cls in band %}{% if photo(slot) %}<div class="{{ cls }}">{{ photo_slot(slot, cap) }}</div>{% endif %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="fc-section">
+  <div class="fc-wrap">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-7"><div class="fc-card fc-card-pad h-100">
+        <h2 class="h4 mb-3">Trust and transparency</h2>
+        <ul class="list-unstyled mb-0 vstack gap-3">
+          <li class="d-flex gap-3"><i class="bi bi-patch-check-fill text-success fs-4"></i><div><strong>Verified only when verified.</strong><div class="fc-muted small">A verified badge appears only after an administrator has reviewed that farmer or business. Everyone else is shown as not yet verified.</div></div></li>
+          <li class="d-flex gap-3"><i class="bi bi-currency-rupee text-success fs-4"></i><div><strong>Clear prices and quantities.</strong><div class="fc-muted small">Every listing shows the price per kg, available stock, minimum order and harvest date.</div></div></li>
+          <li class="d-flex gap-3"><i class="bi bi-lock-fill text-success fs-4"></i><div><strong>Your phone number stays private.</strong><div class="fc-muted small">WhatsApp contact is only offered to signed-in users, and only when the person has agreed to it.</div></div></li>
+          <li class="d-flex gap-3"><i class="bi bi-flag-fill text-success fs-4"></i><div><strong>Report a listing.</strong><div class="fc-muted small">Anything that looks wrong can be reported for review.</div></div></li>
+        </ul></div></div>
+      <div class="col-lg-5"><div class="fc-card fc-card-pad h-100 d-flex flex-column justify-content-center" style="background:var(--fc-primary);color:#fff;border-color:var(--fc-primary)">
+        {% if user %}
+        <h2 class="h4 text-white">Welcome back, {{ user['name'] }}</h2>
+        <p style="color:rgba(255,255,255,.85)">Continue where you left off.</p>
+        <div class="d-grid gap-2"><a class="fc-btn fc-btn-accent" href="{{ url_for('fc.dashboard') }}">Go to my dashboard</a>
+          <a class="fc-btn fc-btn-light" href="{{ url_for('fc.marketplace') }}">Browse marketplace</a>
+        {% else %}
+        <h2 class="h4 text-white">Ready to connect?</h2>
+        <p style="color:rgba(255,255,255,.85)">Create a free account in a minute.</p>
+        <div class="d-grid gap-2">
+          <a class="fc-btn fc-btn-accent" href="{{ url_for('fc.join', role='farmer') }}">Join as a Farmer</a>
+          <a class="fc-btn fc-btn-light" href="{{ url_for('fc.join', role='buyer') }}">Register as a Business Buyer</a>
+        {% endif %}
+        </div></div></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
