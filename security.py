@@ -85,6 +85,10 @@ def init_app(app):
     app.config.setdefault("MAX_CONTENT_LENGTH", 32 * 1024 * 1024)
     app.jinja_env.globals["csrf_token"] = csrf_token
 
+    @app.route("/favicon.ico")
+    def _favicon():
+        return ("", 204)   # no cookie, no error page: keeps the first visit's session cookie intact
+
     @app.before_request
     def _csrf_check():
         if session.get("user_id"):
@@ -111,9 +115,16 @@ def init_app(app):
             resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if resp.mimetype == "text/html":
             resp.headers["Cache-Control"] = "no-store" if session.get("user_id") else resp.headers.get("Cache-Control", "no-cache")
-            if not resp.direct_passthrough and resp.status_code < 400 or resp.status_code in (400, 403, 404):
+            if not resp.direct_passthrough:
                 try:
                     body = resp.get_data(as_text=True)
+                    # Only pages that really carry a form (or are normal pages) get a token. An error page such as a
+                    # 404 must NOT start a new session: a browser asks for /favicon.ico at the same time as the
+                    # page, and a second cookie would overwrite the first, so the form's token no longer matched.
+                    if resp.status_code == 204 or not body.strip():
+                        return resp
+                    if resp.status_code >= 400 and "<form" not in body.lower():
+                        return resp
                     tok = csrf_token()
                     body = _FORM_POST.sub(lambda m: m.group(1) + f'<input type="hidden" name="csrf_token" value="{tok}">', body)
                     if "</body>" in body:
