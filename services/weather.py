@@ -7,6 +7,8 @@ Providers (chosen automatically):
 Set DEMO_MODE=1 to show clearly-labelled SAMPLE weather instead (for demos without internet).
 Error messages never include request URLs, because those contain API keys.
 """
+import threading
+import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
@@ -149,17 +151,54 @@ def _wmo(code):
     return _WMO.get(code, ("Unknown", "03d"))
 
 
+_CACHE = {}
+_CACHE_LOCK = threading.Lock()
+CACHE_SECONDS = 600       # reuse an answer for 10 minutes: fewer calls, so the free service does not block us
+STALE_SECONDS = 6 * 3600  # if the service is busy, an answer up to 6 hours old is better than an error
+
+
+def _cache_get(key, max_age):
+    with _CACHE_LOCK:
+        hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] <= max_age:
+        return hit[1]
+    return None
+
+
+def _cache_put(key, value):
+    with _CACHE_LOCK:
+        if len(_CACHE) > 500:
+            _CACHE.clear()
+        _CACHE[key] = (time.time(), value)
+
+
 def _om_get(url, **params):
+    key = (url, tuple(sorted((k, str(v)) for k, v in params.items())))
+    fresh = _cache_get(key, CACHE_SECONDS)
+    if fresh is not None:
+        return fresh
     r = _request(url, params, headers={"User-Agent": USER_AGENT})
+    if r.status_code == 429:           # "too many requests": wait a moment and try once more
+        time.sleep(1.5)
+        r = _request(url, params, headers={"User-Agent": USER_AGENT})
     if r.status_code == 400:
         try:
             reason = r.json().get("reason", "")
         except ValueError:
             reason = ""
         raise BadRequest(f"The weather service rejected the request. {reason}".strip())
+    if r.status_code == 429 or r.status_code >= 500:
+        old = _cache_get(key, STALE_SECONDS)
+        if old is not None:
+            return old
+        if r.status_code == 429:
+            raise WeatherError("The free weather service is busy right now (too many requests). "
+                               "Please wait a minute and try again.")
     if not r.ok:
         raise WeatherError(f"Weather service error ({r.status_code}).")
-    return r.json()
+    data = r.json()
+    _cache_put(key, data)
+    return data
 
 
 def _om_geocode(query):
