@@ -9,6 +9,7 @@ The API only returns the latest update, so each live record is saved in the
 recent earlier update we stored for the same crop and market.
 """
 import json
+import logging
 import shutil
 import subprocess
 import time
@@ -18,6 +19,8 @@ from urllib.parse import urlencode
 import requests
 
 import config
+
+log = logging.getLogger(__name__)
 
 RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070"
 URL = f"https://api.data.gov.in/resource/{RESOURCE_ID}"
@@ -58,6 +61,22 @@ def status():
     if not config.DATA_GOV_API_KEY:
         return {"mode": "demo", "reason": "No DATA_GOV_API_KEY in .env"}
     return {"mode": "live", "reason": ""}
+
+
+def _error_chain(exc):
+    """Class names only (for the server log), e.g. 'ConnectionError > MaxRetryError > NewConnectionError'.
+    Never str(exc): request errors contain the URL and the API key."""
+    names, seen = [], set()
+    cur = exc
+    while cur is not None and id(cur) not in seen and len(names) < 6:
+        seen.add(id(cur))
+        names.append(type(cur).__name__)
+        if isinstance(cur, requests.HTTPError) and cur.response is not None:
+            names.append(f"HTTP{cur.response.status_code}")
+        nxt = getattr(cur, "reason", None) or (cur.args[0] if cur.args and isinstance(cur.args[0], BaseException) else None) \
+            or cur.__cause__ or cur.__context__
+        cur = nxt if isinstance(nxt, BaseException) else None
+    return " > ".join(names)
 
 
 def _safe_error(exc):
@@ -266,6 +285,7 @@ def get_prices(db, q="", category="", state="", market="", limit=300):
             rows = _store_and_compare(db, records)
         except Exception as exc:  # network, bad key, API outage ...
             mode = "demo"
+            log.warning("data.gov.in live fetch failed: %s", _error_chain(exc))
             notice = f"Live prices could not be fetched ({_safe_error(exc)}). Showing SAMPLE prices for demonstration only."
             rows = _sample_rows()
 
